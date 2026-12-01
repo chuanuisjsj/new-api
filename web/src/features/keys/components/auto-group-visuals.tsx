@@ -75,6 +75,7 @@ type GroupRatioBadgeProps = {
   isAuto?: boolean
   ratio: GroupRatio
   shouldReduceMotion?: boolean
+  showMultiplierUnit?: boolean
 }
 
 export function GroupRatioBadge(props: GroupRatioBadgeProps) {
@@ -84,10 +85,19 @@ export function GroupRatioBadge(props: GroupRatioBadgeProps) {
     return null
   }
 
+  let label: string | undefined
+  if (typeof props.ratio === 'number') {
+    if (props.showMultiplierUnit) {
+      label = `${props.ratio}x ${t('Multiplier')}`
+    }
+  } else {
+    label = t('Auto')
+  }
+
   return (
     <GroupMultiplierBadge
       ratio={typeof props.ratio === 'number' ? props.ratio : undefined}
-      label={typeof props.ratio === 'number' ? undefined : t('Auto')}
+      label={label}
       className={cn(
         props.isAuto &&
           'overflow-visible rounded-md border-primary/30 bg-primary/10 text-primary'

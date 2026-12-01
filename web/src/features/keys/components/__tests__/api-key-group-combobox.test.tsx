@@ -47,6 +47,7 @@ await i18n.use(initReactI18next).init({
     en: {
       translation: {
         Auto: 'Auto',
+        Multiplier: 'Multiplier',
         Ratio: 'Ratio',
         'Search groups...': 'Search groups...',
         'No group found.': 'No group found.',
@@ -165,13 +166,12 @@ describe('API key group combobox Auto effect', () => {
       null
     )
     const defaultRatio = within(defaultOption)
-      .getByText('1x')
+      .getByText('1x Multiplier')
       .closest('[data-slot="badge"]')
     expect(defaultRatio).toHaveClass(
       'h-5',
       'min-w-12',
       'rounded-full',
-      'tabular-nums',
       'border-muted-foreground/30'
     )
     expect(defaultRatio).not.toHaveTextContent('Ratio')
@@ -228,8 +228,8 @@ describe('API key group combobox Auto effect', () => {
   })
 })
 
-describe('API key group combobox full-width list', () => {
-  test('lays group options out as a single-column list of full-width cards', () => {
+describe('API key group combobox dropdown list', () => {
+  test('lays group options out as compact dropdown rows', () => {
     setReducedMotion(false)
     render(<Harness initialValue='default' />)
     fireEvent.click(getTrigger())
@@ -239,10 +239,13 @@ describe('API key group combobox full-width list', () => {
     expect(group).toHaveClass('[&_[cmdk-group-items]]:flex-col')
 
     const autoOption = getCommandItem('Global automatic routing')
-    expect(autoOption).not.toHaveClass('col-span-full')
+    expect(autoOption).toHaveClass('rounded-lg', 'px-2.5', 'py-2')
+    expect(autoOption).not.toHaveClass('rounded-xl', 'p-3')
 
     const defaultOption = getCommandItem('User group')
-    expect(defaultOption).not.toHaveClass('col-span-full')
+    expect(defaultOption).toHaveClass('rounded-lg', 'px-2.5', 'py-2')
+    expect(defaultOption).not.toHaveClass('rounded-xl', 'border', 'p-3')
+    expect(within(defaultOption).getByText('default')).toBeInTheDocument()
   })
 
   test('shows each group description in full, up to three lines', () => {
@@ -266,10 +269,10 @@ describe('API key group combobox full-width list', () => {
     fireEvent.click(getTrigger())
 
     expect(
-      within(getCommandItem('User group')).getByText('1x')
+      within(getCommandItem('User group')).getByText('1x Multiplier')
     ).toBeInTheDocument()
     expect(
-      within(getCommandItem('Priority group')).getByText('3x')
+      within(getCommandItem('Priority group')).getByText('3x Multiplier')
     ).toBeInTheDocument()
   })
 

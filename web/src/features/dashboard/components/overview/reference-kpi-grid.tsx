@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -47,6 +48,9 @@ const TONE_TOP_BAR_CLASSES: Record<
 
 const TONES = ['accent-1', 'accent-2', 'accent-3'] as const
 
+const KPI_CARD_CLASS_NAME =
+  'from-background to-muted/25 relative overflow-hidden rounded-2xl border bg-linear-to-b px-3 py-3 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md sm:p-4'
+
 interface ReferenceKpiGridProps {
   balanceDisplay: string
   apiKeyTotal: number
@@ -72,6 +76,7 @@ interface KpiItem {
   description: string
   icon: LucideIcon
   iconTone: IconBadgeTone
+  to?: '/keys' | '/wallet' | '/usage-logs'
 }
 
 export function ReferenceKpiGrid(props: ReferenceKpiGridProps) {
@@ -86,6 +91,7 @@ export function ReferenceKpiGrid(props: ReferenceKpiGridProps) {
       description: t('Available'),
       icon: Wallet,
       iconTone: 'success',
+      to: '/wallet',
     },
     {
       key: 'apiKeys',
@@ -94,6 +100,7 @@ export function ReferenceKpiGrid(props: ReferenceKpiGridProps) {
       description: `${props.apiKeyEnabled} ${t('Enabled')}`,
       icon: KeyRound,
       iconTone: 'info',
+      to: '/keys',
     },
     {
       key: 'todayRequests',
@@ -102,6 +109,7 @@ export function ReferenceKpiGrid(props: ReferenceKpiGridProps) {
       description: `${t('Total:')} ${formatNumber(props.totalRequests, locale)}`,
       icon: Activity,
       iconTone: 'chart-1',
+      to: '/usage-logs',
     },
     {
       key: 'todayUsage',
@@ -110,6 +118,7 @@ export function ReferenceKpiGrid(props: ReferenceKpiGridProps) {
       description: `${t('Total consumed')}: ${props.totalUsedDisplay}`,
       icon: Coins,
       iconTone: 'chart-2',
+      to: '/usage-logs',
     },
     {
       key: 'todayTokens',
@@ -120,6 +129,7 @@ export function ReferenceKpiGrid(props: ReferenceKpiGridProps) {
       }),
       icon: Database,
       iconTone: 'chart-3',
+      to: '/usage-logs',
     },
     {
       key: 'cumulativeTokens',
@@ -130,6 +140,7 @@ export function ReferenceKpiGrid(props: ReferenceKpiGridProps) {
       }),
       icon: Database,
       iconTone: 'chart-4',
+      to: '/usage-logs',
     },
     {
       key: 'performance',
@@ -153,12 +164,8 @@ export function ReferenceKpiGrid(props: ReferenceKpiGridProps) {
     <StaggerContainer className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
       {items.map((item, index) => {
         const tone = TONES[index % TONES.length] ?? 'accent-3'
-
-        return (
-          <StaggerItem
-            key={item.key}
-            className='from-background to-muted/25 relative overflow-hidden rounded-2xl border bg-linear-to-b px-3 py-3 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md sm:p-4'
-          >
+        const content = (
+          <>
             <span
               aria-hidden='true'
               className={cn(
@@ -176,6 +183,28 @@ export function ReferenceKpiGrid(props: ReferenceKpiGridProps) {
               loading={props.loading}
               size='large'
             />
+          </>
+        )
+
+        if (item.to) {
+          return (
+            <StaggerItem key={item.key}>
+              <Link
+                to={item.to}
+                className={cn(
+                  KPI_CARD_CLASS_NAME,
+                  'block h-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                )}
+              >
+                {content}
+              </Link>
+            </StaggerItem>
+          )
+        }
+
+        return (
+          <StaggerItem key={item.key} className={KPI_CARD_CLASS_NAME}>
+            {content}
           </StaggerItem>
         )
       })}

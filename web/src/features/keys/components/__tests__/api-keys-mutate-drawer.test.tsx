@@ -141,6 +141,106 @@ async function renderCreateDrawer(): Promise<void> {
   )
 }
 
+const FILTER_MODELS = ['deepseek-chat', 'gpt-4o', 'kimi-k2']
+const FILTER_GROUP_MODELS: Record<string, string[]> = {
+  auto: ['deepseek-chat', 'gpt-4o', 'kimi-k2'],
+  default: ['deepseek-chat'],
+  vip: ['deepseek-chat', 'gpt-4o', 'kimi-k2'],
+}
+const FILTER_GROUPS = {
+  auto: { desc: 'Automatic routing', ratio: 'auto' },
+  default: { desc: 'Standard access', ratio: 1 },
+  vip: { desc: 'Priority access', ratio: 2 },
+}
+
+function installFilterApiFixtures() {
+  apiClient.get = async (url, config) => {
+    const groupParam = (config as { params?: { group?: string } } | undefined)
+      ?.params?.group
+    switch (url) {
+      case '/api/status':
+        return { data: { data: { default_use_auto_group: false } } }
+      case '/api/user/models':
+        return {
+          data: {
+            success: true,
+            data: groupParam
+              ? (FILTER_GROUP_MODELS[groupParam] ?? [])
+              : FILTER_MODELS,
+          },
+        }
+      case '/api/user/self/groups':
+        return { data: { success: true, data: FILTER_GROUPS } }
+      case '/api/token/auto-groups':
+        return {
+          data: {
+            success: true,
+            data: { groups: ['vip', 'default'], max_count: 3 },
+          },
+        }
+      default:
+        throw new Error(`Unexpected GET ${url}`)
+    }
+  }
+  apiClient.post = async () => {
+    throw new Error('Unexpected POST')
+  }
+}
+
+async function renderFilterDrawer(): Promise<void> {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  const freshAt = Date.now() + 60_000
+  queryClient.setQueryData(
+    ['status'],
+    { default_use_auto_group: false },
+    { updatedAt: freshAt }
+  )
+  queryClient.setQueryData(
+    ['user-models'],
+    { success: true, data: FILTER_MODELS },
+    { updatedAt: freshAt }
+  )
+  queryClient.setQueryData(
+    ['user-groups'],
+    { success: true, data: FILTER_GROUPS },
+    { updatedAt: freshAt }
+  )
+  queryClient.setQueryData(
+    ['token-auto-groups'],
+    {
+      success: true,
+      data: { groups: ['vip', 'default'], max_count: 3 },
+    },
+    { updatedAt: freshAt }
+  )
+  renderedDrawer = { queryClient }
+
+  render(
+    <QueryClientProvider client={queryClient}>
+      <I18nextProvider i18n={i18n}>
+        <ApiKeysProvider>
+          <ApiKeysMutateDrawer open onOpenChange={() => undefined} />
+        </ApiKeysProvider>
+      </I18nextProvider>
+    </QueryClientProvider>
+  )
+  await waitFor(
+    () => {
+      const createButton = findButton('Create', false)
+      expect(createButton).toBeEnabled()
+    },
+    { timeout: 1500 }
+  )
+}
+
+function getGroupOptionDescriptions(): string[] {
+  return [
+    ...document.querySelectorAll<HTMLElement>('[data-slot="command-item"]'),
+  ].map((item) => item.textContent ?? '')
+}
+
 function findButton(text: string, required: true): HTMLButtonElement
 function findButton(text: string, required: false): HTMLButtonElement | null
 function findButton(text: string, required = true): HTMLButtonElement | null {
@@ -153,7 +253,9 @@ function findButton(text: string, required = true): HTMLButtonElement | null {
   return button ?? null
 }
 
-function getControlByLabel(labelText: 'Name' | 'Quantity' | 'Quota (USD)'): HTMLInputElement
+function getControlByLabel(
+  labelText: 'Name' | 'Quantity' | 'Quota (USD)'
+): HTMLInputElement
 function getControlByLabel(labelText: 'Group'): HTMLButtonElement
 function getControlByLabel(labelText: 'Auto group order'): HTMLElement
 function getControlByLabel(labelText: string): HTMLElement {
@@ -466,5 +568,70 @@ describe('API keys mutate drawer quota field', () => {
     await waitFor(() => expect(createdPayloads).toHaveLength(1))
     expect(createdPayloads[0]?.unlimited_quota).toBe(false)
     expect(createdPayloads[0]?.remain_quota).toBe(5_000_000)
+  })
+})
+
+describe('API keys mutate drawer group filtering by selected models', () => {
+  test('only shows groups providing the selected model', async () => {
+    installFilterApiFixtures()
+    await renderFilterDrawer()
+
+    // gpt-4o is only provided by auto and vip, not by default.
+    fireEvent.click(screen.getByRole('button', { name: 'gpt-4o' }))
+
+    const groupTrigger = getControlByLabel('Group')
+    fireEvent.click(groupTrigger)
+    await waitFor(() => {
+      const descriptions = getGroupOptionDescriptions()
+      expect(descriptions.length).toBeGreaterThan(0)
+      expect(
+        descriptions.some((text) => text.includes('Priority access'))
+      ).toBe(true)
+      expect(
+        descriptions.some((text) => text.includes('Automatic routing'))
+      ).toBe(true)
+      expect(
+        descriptions.some((text) => text.includes('Standard access'))
+      ).toBe(false)
+    })
+  })
+
+  test('keeps every group when the selected model is available in all of them', async () => {
+    installFilterApiFixtures()
+    await renderFilterDrawer()
+
+    fireEvent.click(screen.getByRole('button', { name: /Domestic models/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'deepseek-chat' }))
+
+    const groupTrigger = getControlByLabel('Group')
+    fireEvent.click(groupTrigger)
+    await waitFor(() => {
+      const descriptions = getGroupOptionDescriptions()
+      expect(descriptions.length).toBe(3)
+      expect(
+        descriptions.some((text) => text.includes('Priority access'))
+      ).toBe(true)
+      expect(
+        descriptions.some((text) => text.includes('Automatic routing'))
+      ).toBe(true)
+      expect(
+        descriptions.some((text) => text.includes('Standard access'))
+      ).toBe(true)
+    })
+  })
+
+  test('moves the selected group to a qualifying group when the model selection excludes it', async () => {
+    installFilterApiFixtures()
+    await renderFilterDrawer()
+
+    const groupTrigger = getControlByLabel('Group')
+    selectComboboxOption(groupTrigger, 'Standard access')
+    expect(groupTrigger.textContent?.includes('Standard access')).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'gpt-4o' }))
+    await waitFor(() => {
+      expect(groupTrigger.textContent?.includes('Automatic routing')).toBe(true)
+    })
+    expect(groupTrigger.textContent?.includes('Standard access')).toBe(false)
   })
 })

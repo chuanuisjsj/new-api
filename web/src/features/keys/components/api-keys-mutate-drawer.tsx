@@ -18,12 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import {
-  ChevronDown,
-  KeyRound,
-  Settings2,
-  WalletCards,
-} from 'lucide-react'
+import { ChevronDown, KeyRound, Settings2, WalletCards } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm, type SubmitErrorHandler } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -68,7 +63,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { RelatedPolicyLink } from '@/features/system-settings/request-policies/related-policy-link'
 import { useStatus } from '@/hooks/use-status'
-import { getUserModels, getUserGroups } from '@/lib/api'
+import { getUserModels, getUserModelsByGroup, getUserGroups } from '@/lib/api'
 import { getCurrencyDisplay, getCurrencyLabel } from '@/lib/currency'
 import { handleServerError } from '@/lib/handle-server-error'
 import {
@@ -90,6 +85,7 @@ import {
   getApiKeyFormDefaultValues,
   transformFormDataToPayload,
   transformApiKeyToFormDefaults,
+  filterGroupsByModels,
 } from '../lib'
 import type { ApiKey } from '../types'
 import {
@@ -178,6 +174,28 @@ export function ApiKeysMutateDrawer({
     [groupsData, t]
   )
   const backendHasAuto = groups.some((g) => g.value === 'auto')
+
+  // Enabled models per group, used to filter the group picker by the
+  // models selected above. A failed or pending lookup keeps every group
+  // visible instead of hiding options the user could still pick.
+  const { data: groupModelsData } = useQuery({
+    queryKey: [
+      'user-group-models',
+      groups.map((group) => group.value).join(','),
+    ],
+    queryFn: async () => {
+      const entries = await Promise.all(
+        groups.map(async (group) => {
+          const response = await getUserModelsByGroup(group.value)
+          const models = requireServerSuccess(response)?.data
+          return [group.value, Array.isArray(models) ? models : []] as const
+        })
+      )
+      return new Map<string, string[]>(entries)
+    },
+    enabled: open && groups.length > 0,
+    staleTime: 0,
+  })
   const availableAutoGroupNames = useMemo(
     () => groups.filter((group) => group.value !== 'auto').map((g) => g.value),
     [groups]
@@ -273,15 +291,29 @@ export function ApiKeysMutateDrawer({
     isUpdate && currentRow ? `update:${currentRow.id}` : 'create'
   const isFormInitialized = initializedTarget === formTarget
   const selectedGroup = form.watch('group')
+  const selectedModels = form.watch('model_limits') ?? []
+  // form.watch returns a new array identity on every render, so the
+  // filter memo keys on the joined names instead of the array itself.
+  const selectedModelsKey = selectedModels.join(',')
+  const filteredGroups = useMemo(
+    () =>
+      filterGroupsByModels(
+        groups,
+        groupModelsData,
+        selectedModelsKey ? selectedModelsKey.split(',') : []
+      ),
+    [groups, groupModelsData, selectedModelsKey]
+  )
 
-  // Correct group after groups load: if the form value is not in available groups, fall back
+  // Correct group after groups load: if the form value is not in the
+  // groups the selected models allow, fall back
   useEffect(() => {
     if (groups.length === 0) return
     const currentGroup = selectedGroup
-    if (currentGroup && !groups.some((g) => g.value === currentGroup)) {
+    if (currentGroup && !filteredGroups.some((g) => g.value === currentGroup)) {
       const fallback =
-        groups.find((g) => g.value === 'default')?.value ??
-        groups[0]?.value ??
+        filteredGroups.find((g) => g.value === 'default')?.value ??
+        filteredGroups[0]?.value ??
         ''
       form.setValue('group', fallback)
       if (currentGroup === 'auto') {
@@ -290,7 +322,7 @@ export function ApiKeysMutateDrawer({
         form.setValue('cross_group_retry', false)
       }
     }
-  }, [groups, form, selectedGroup])
+  }, [groups, filteredGroups, form, selectedGroup])
 
   const onSubmit = async (data: ApiKeyFormValues) => {
     setIsSubmitting(true)
@@ -449,7 +481,7 @@ export function ApiKeysMutateDrawer({
                     <FormLabel>{t('Group')}</FormLabel>
                     <FormControl>
                       <ApiKeyGroupCombobox
-                        options={groups}
+                        options={filteredGroups}
                         value={field.value}
                         onValueChange={(group) => {
                           field.onChange(group)
@@ -670,9 +702,7 @@ export function ApiKeysMutateDrawer({
                         step={tokensOnly ? 1 : 0.01}
                         placeholder={quotaPlaceholder}
                         onChange={(e) =>
-                          field.onChange(
-                            Number.parseFloat(e.target.value) || 0
-                          )
+                          field.onChange(Number.parseFloat(e.target.value) || 0)
                         }
                       />
                     </FormControl>
