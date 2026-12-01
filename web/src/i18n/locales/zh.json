@@ -2148,6 +2148,7 @@
     "does not exist or might have been removed.": "不存在或可能已被移除。",
     "Domain": "域名",
     "Domain Filter Mode": "域名过滤模式",
+    "Domestic models": "国产模型",
     "Don't have an account?": "没有账号？",
     "Done": "完成",
     "Doubao": "Doubao",
@@ -4911,6 +4912,7 @@
     "Phone number": "手机号",
     "Pick a date": "选择日期",
     "Pick a plugin to start. You can change its settings at any time.": "选一个插件开始，设置之后随时可以改。",
+    "Pick a vendor, then choose its models": "先选厂商，再选该厂商的模型",
     "Pick at least one group": "至少选择一个分组",
     "Pick at least one model": "至少选择一个模型",
     "Pick models and derive the other side with a rule to create request-to-upstream mappings.": "选择模型并用规则派生另一侧名称，生成「请求模型 → 上游模型」映射。",
@@ -7490,6 +7492,7 @@
     "Vendor updated successfully": "供应商已更新",
     "Vendor:": "供应商：",
     "Vendors": "供应商",
+    "Vendors & Models": "厂商与模型",
     "Vendors ranked by aggregated token volume": "厂商按聚合 Token 用量排序",
     "Vendors source": "供应商来源",
     "Vendors still have {{count}} linked model records. Transfer or clear their assignments first.": "供应商仍有关联的 {{count}} 条模型记录，请先转移或清除归属。",
@@ -7818,6 +7821,7 @@
     "Zhipu V4": "智谱 V4",
     "Zoom": "缩放",
     "Plugin routes": "插件路由",
+    "{{count}} models selected": "已选 {{count}} 个模型",
     "{{on}} of {{total}} on": "已开启 {{on}}/{{total}}"
   }
 }

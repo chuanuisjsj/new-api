@@ -2148,6 +2148,7 @@
     "does not exist or might have been removed.": "не существует или, возможно, был удален.",
     "Domain": "Домен",
     "Domain Filter Mode": "Режим фильтра домена",
+    "Domestic models": "Китайские модели",
     "Don't have an account?": "У вас нет аккаунта?",
     "Done": "Готово",
     "Doubao": "Doubao",
@@ -4911,6 +4912,7 @@
     "Phone number": "Номер телефона",
     "Pick a date": "Выберите дату",
     "Pick a plugin to start. You can change its settings at any time.": "Выберите плагин, чтобы начать. Настройки можно изменить в любое время.",
+    "Pick a vendor, then choose its models": "Выберите провайдера, затем его модели",
     "Pick at least one group": "Выберите хотя бы одну группу",
     "Pick at least one model": "Выберите хотя бы одну модель",
     "Pick models and derive the other side with a rule to create request-to-upstream mappings.": "Выберите модели и получите вторую сторону по правилу, чтобы создать сопоставления запрос → провайдер.",
@@ -7490,6 +7492,7 @@
     "Vendor updated successfully": "Поставщик обновлён",
     "Vendor:": "Поставщик:",
     "Vendors": "Поставщики",
+    "Vendors & Models": "Провайдеры и модели",
     "Vendors ranked by aggregated token volume": "Поставщики, ранжированные по совокупному объёму токенов",
     "Vendors source": "Источник поставщиков",
     "Vendors still have {{count}} linked model records. Transfer or clear their assignments first.": "У поставщиков осталось {{count}} связанных моделей. Сначала перенесите или уберите их привязки.",
@@ -7818,6 +7821,7 @@
     "Zhipu V4": "Zhipu V4",
     "Zoom": "Zoom",
     "Plugin routes": "Маршруты плагина",
+    "{{count}} models selected": "Выбрано моделей: {{count}}",
     "{{on}} of {{total}} on": "Включено {{on}} из {{total}}"
   }
 }

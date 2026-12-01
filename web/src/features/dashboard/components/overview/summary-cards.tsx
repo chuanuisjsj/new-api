@@ -119,6 +119,15 @@ function getHealthLevel(remainQuota: number, recentUsage: number): HealthLevel {
   return 'healthy'
 }
 
+const TONE_TOP_BAR_CLASSES: Record<
+  'accent-1' | 'accent-2' | 'accent-3',
+  string
+> = {
+  'accent-1': 'from-overview-accent-1 via-overview-accent-1/50 to-transparent',
+  'accent-2': 'from-overview-accent-2 via-overview-accent-2/50 to-transparent',
+  'accent-3': 'from-overview-accent-3 via-overview-accent-3/50 to-transparent',
+}
+
 const HEALTH_CONFIG: Record<
   HealthLevel,
   { dotClass: string; labelKey: string }
@@ -270,8 +279,15 @@ export function SummaryCards() {
             {items.map((it) => (
               <StaggerItem
                 key={it.key}
-                className='bg-background/60 rounded-lg border px-2 py-1.5 sm:rounded-xl sm:p-3'
+                className='from-background to-muted/25 relative overflow-hidden rounded-xl border bg-linear-to-b px-2 py-1.5 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md sm:rounded-2xl sm:p-4'
               >
+                <span
+                  aria-hidden='true'
+                  className={cn(
+                    'absolute inset-x-0 top-0 h-[2px] bg-linear-to-r',
+                    TONE_TOP_BAR_CLASSES[it.tone]
+                  )}
+                />
                 <StatCard
                   title={it.title}
                   value={it.value}

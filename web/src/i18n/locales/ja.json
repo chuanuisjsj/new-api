@@ -2148,6 +2148,7 @@
     "does not exist or might have been removed.": "存在しないか、削除された可能性があります。",
     "Domain": "ドメイン",
     "Domain Filter Mode": "ドメインフィルターモード",
+    "Domestic models": "中国モデル",
     "Don't have an account?": "アカウントをお持ちでないですか？",
     "Done": "完了",
     "Doubao": "Doubao",
@@ -4911,6 +4912,7 @@
     "Phone number": "電話番号",
     "Pick a date": "日付を選択",
     "Pick a plugin to start. You can change its settings at any time.": "プラグインを選んで始めます。設定はいつでも変更できます。",
+    "Pick a vendor, then choose its models": "ベンダーを選んでから、そのモデルを選択",
     "Pick at least one group": "グループを1つ以上選んでください",
     "Pick at least one model": "モデルを1つ以上選んでください",
     "Pick models and derive the other side with a rule to create request-to-upstream mappings.": "モデルを選択し、ルールでもう一方の名前を生成して「リクエスト → 上流」のマッピングを作成します。",
@@ -7490,6 +7492,7 @@
     "Vendor updated successfully": "ベンダーを更新しました",
     "Vendor:": "ベンダー:",
     "Vendors": "プロバイダー",
+    "Vendors & Models": "ベンダーとモデル",
     "Vendors ranked by aggregated token volume": "トークン総使用量で順位付けされたベンダー",
     "Vendors source": "ベンダーの取得元",
     "Vendors still have {{count}} linked model records. Transfer or clear their assignments first.": "まだ {{count}} 件の関連モデルがあります。先に割り当てを移動または解除してください。",
@@ -7818,6 +7821,7 @@
     "Zhipu V4": "Zhipu V 4",
     "Zoom": "ズーム",
     "Plugin routes": "プラグインルート",
+    "{{count}} models selected": "{{count}}件のモデルを選択中",
     "{{on}} of {{total}} on": "{{total}} 件中 {{on}} 件オン"
   }
 }

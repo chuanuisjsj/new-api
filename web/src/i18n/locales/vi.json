@@ -2148,6 +2148,7 @@
     "does not exist or might have been removed.": "không tồn tại hoặc có thể đã bị xóa.",
     "Domain": "Miền",
     "Domain Filter Mode": "Chế độ lọc miền",
+    "Domestic models": "Mô hình Trung Quốc",
     "Don't have an account?": "Chưa có tài khoản?",
     "Done": "Xong",
     "Doubao": "Doubao",
@@ -4911,6 +4912,7 @@
     "Phone number": "Số điện thoại",
     "Pick a date": "Chọn ngày",
     "Pick a plugin to start. You can change its settings at any time.": "Chọn một plugin để bắt đầu. Bạn có thể đổi cài đặt bất cứ lúc nào.",
+    "Pick a vendor, then choose its models": "Chọn nhà cung cấp rồi chọn mô hình của họ",
     "Pick at least one group": "Chọn ít nhất một nhóm",
     "Pick at least one model": "Chọn ít nhất một mô hình",
     "Pick models and derive the other side with a rule to create request-to-upstream mappings.": "Chọn mô hình và tạo tên phía còn lại theo quy tắc để tạo ánh xạ yêu cầu → thượng nguồn.",
@@ -7490,6 +7492,7 @@
     "Vendor updated successfully": "Đã cập nhật nhà cung cấp",
     "Vendor:": "Nhà cung cấp:",
     "Vendors": "Nhà cung cấp",
+    "Vendors & Models": "Nhà cung cấp và mô hình",
     "Vendors ranked by aggregated token volume": "Nhà cung cấp xếp hạng theo tổng lượng token",
     "Vendors source": "Nguồn nhà cung cấp",
     "Vendors still have {{count}} linked model records. Transfer or clear their assignments first.": "Nhà cung cấp vẫn còn {{count}} bản ghi mô hình liên kết. Hãy chuyển hoặc xóa gán trước.",
@@ -7818,6 +7821,7 @@
     "Zhipu V4": "Zhipu V4",
     "Zoom": "Zoom",
     "Plugin routes": "Tuyến của plugin",
+    "{{count}} models selected": "Đã chọn {{count}} mô hình",
     "{{on}} of {{total}} on": "Đã bật {{on}}/{{total}}"
   }
 }

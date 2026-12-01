@@ -2148,6 +2148,7 @@
     "does not exist or might have been removed.": "n'existe pas ou a peut-être été supprimé.",
     "Domain": "Domaine",
     "Domain Filter Mode": "Mode de filtre de domaine",
+    "Domestic models": "Modèles chinois",
     "Don't have an account?": "Vous n'avez pas de compte ?",
     "Done": "Terminé",
     "Doubao": "Doubao",
@@ -4911,6 +4912,7 @@
     "Phone number": "Numéro de téléphone",
     "Pick a date": "Choisir une date",
     "Pick a plugin to start. You can change its settings at any time.": "Choisissez un plugin pour commencer. Vous pourrez modifier ses réglages à tout moment.",
+    "Pick a vendor, then choose its models": "Choisissez un fournisseur, puis ses modèles",
     "Pick at least one group": "Choisissez au moins un groupe",
     "Pick at least one model": "Choisissez au moins un modèle",
     "Pick models and derive the other side with a rule to create request-to-upstream mappings.": "Choisissez des modèles et dérivez l'autre côté avec une règle pour créer des correspondances requête → amont.",
@@ -7490,6 +7492,7 @@
     "Vendor updated successfully": "Fournisseur mis à jour",
     "Vendor:": "Fournisseur :",
     "Vendors": "Fournisseurs",
+    "Vendors & Models": "Fournisseurs et modèles",
     "Vendors ranked by aggregated token volume": "Fournisseurs classés par volume de tokens agrégé",
     "Vendors source": "Source des fournisseurs",
     "Vendors still have {{count}} linked model records. Transfer or clear their assignments first.": "Ces fournisseurs ont encore {{count}} modèles associés. Transférez ou retirez leurs attributions d’abord.",
@@ -7818,6 +7821,7 @@
     "Zhipu V4": "Zhipu V4",
     "Zoom": "Zoom",
     "Plugin routes": "Routes du plugin",
+    "{{count}} models selected": "{{count}} modèles sélectionnés",
     "{{on}} of {{total}} on": "{{on}} sur {{total}} activées"
   }
 }

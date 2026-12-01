@@ -2148,6 +2148,7 @@
     "does not exist or might have been removed.": "does not exist or might have been removed.",
     "Domain": "Domain",
     "Domain Filter Mode": "Domain Filter Mode",
+    "Domestic models": "Domestic models",
     "Don't have an account?": "Don't have an account?",
     "Done": "Done",
     "Doubao": "Doubao",
@@ -4911,6 +4912,7 @@
     "Phone number": "Phone number",
     "Pick a date": "Pick a date",
     "Pick a plugin to start. You can change its settings at any time.": "Pick a plugin to start. You can change its settings at any time.",
+    "Pick a vendor, then choose its models": "Pick a vendor, then choose its models",
     "Pick at least one group": "Pick at least one group",
     "Pick at least one model": "Pick at least one model",
     "Pick models and derive the other side with a rule to create request-to-upstream mappings.": "Pick models and derive the other side with a rule to create request-to-upstream mappings.",
@@ -7490,6 +7492,7 @@
     "Vendor updated successfully": "Vendor updated successfully",
     "Vendor:": "Vendor:",
     "Vendors": "Vendors",
+    "Vendors & Models": "Vendors & Models",
     "Vendors ranked by aggregated token volume": "Vendors ranked by aggregated token volume",
     "Vendors source": "Vendors source",
     "Vendors still have {{count}} linked model records. Transfer or clear their assignments first.": "Vendors still have {{count}} linked model records. Transfer or clear their assignments first.",
@@ -7818,6 +7821,7 @@
     "Zhipu V4": "Zhipu V4",
     "Zoom": "Zoom",
     "Plugin routes": "Plugin routes",
+    "{{count}} models selected": "{{count}} models selected",
     "{{on}} of {{total}} on": "{{on}} of {{total}} on"
   }
 }

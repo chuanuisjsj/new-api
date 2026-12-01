@@ -273,7 +273,7 @@ export function StatCard(props: StatCardProps) {
   } else {
     valueContent = (
       <div className='flex flex-col gap-1'>
-        <div className='text-foreground font-mono text-base font-semibold tracking-tight break-all tabular-nums sm:text-2xl'>
+        <div className='text-foreground font-mono text-lg font-bold tracking-tight break-all tabular-nums sm:text-[1.75rem] sm:leading-8'>
           {props.value}
         </div>
         <p
@@ -310,6 +310,7 @@ export function StatCard(props: StatCardProps) {
             tone={iconTone}
             size='stat'
             className={cn(
+              'shadow-sm ring-1 ring-black/[0.04] ring-inset dark:ring-white/10',
               props.compactMobile &&
                 'size-4 rounded-sm [&>svg]:size-2.5 sm:size-7 sm:rounded-md sm:[&>svg]:size-3.5'
             )}
