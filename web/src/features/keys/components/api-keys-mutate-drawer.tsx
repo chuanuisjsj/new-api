@@ -21,7 +21,6 @@ import { useQuery } from '@tanstack/react-query'
 import {
   ChevronDown,
   KeyRound,
-  Layers,
   Settings2,
   WalletCards,
 } from 'lucide-react'
@@ -67,20 +66,16 @@ import {
 } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { getModels, getVendors } from '@/features/models/api'
-import { modelsQueryKeys, vendorsQueryKeys } from '@/features/models/lib'
 import { RelatedPolicyLink } from '@/features/system-settings/request-policies/related-policy-link'
 import { useStatus } from '@/hooks/use-status'
 import { getUserModels, getUserGroups } from '@/lib/api'
 import { getCurrencyDisplay, getCurrencyLabel } from '@/lib/currency'
 import { handleServerError } from '@/lib/handle-server-error'
-import { ROLE } from '@/lib/roles'
 import {
   requireServerSuccess,
   translateServerText,
 } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
-import { useAuthStore } from '@/stores/auth-store'
 
 import {
   createApiKey,
@@ -96,10 +91,6 @@ import {
   transformFormDataToPayload,
   transformApiKeyToFormDefaults,
 } from '../lib'
-import {
-  summarizeGroupVendors,
-  type GroupVendorSummary,
-} from '../lib/group-vendors'
 import type { ApiKey } from '../types'
 import {
   ApiKeyGroupCombobox,
@@ -131,8 +122,6 @@ export function ApiKeysMutateDrawer({
     null
   )
   const defaultUseAutoGroup = status?.default_use_auto_group === true
-  const user = useAuthStore((state) => state.auth.user)
-  const isAdmin = Boolean(user?.role && user.role >= ROLE.ADMIN)
 
   // Fetch models
   const { data: modelsData } = useQuery({
@@ -177,48 +166,6 @@ export function ApiKeysMutateDrawer({
     staleTime: 0,
   })
 
-  // Admin-only: models with enable_groups (from live channels) and the
-  // vendor list, so each group option can show its vendors and models.
-  // Regular users keep the plain group list.
-  const { data: groupModelsData, isFetched: groupModelsFetched } = useQuery({
-    queryKey: modelsQueryKeys.list({
-      include_channel_models: true,
-      p: 1,
-      page_size: 1000,
-    }),
-    queryFn: async () =>
-      requireServerSuccess(
-        await getModels({
-          include_channel_models: true,
-          p: 1,
-          page_size: 1000,
-        })
-      ),
-    enabled: open && isAdmin,
-    staleTime: 0,
-  })
-  const { data: groupVendorsData, isFetched: groupVendorsFetched } = useQuery({
-    queryKey: vendorsQueryKeys.list({ page_size: 1000 }),
-    queryFn: async () =>
-      requireServerSuccess(await getVendors({ page_size: 1000 })),
-    enabled: open && isAdmin,
-    staleTime: 0,
-  })
-  const groupVendorsReady = groupModelsFetched && groupVendorsFetched
-  const groupVendors = useMemo<Map<string, GroupVendorSummary[]>>(() => {
-    if (!groupVendorsReady) return new Map()
-    const vendorNames = new Map(
-      (groupVendorsData?.data?.items ?? []).map((vendor) => [
-        vendor.id,
-        vendor.name,
-      ])
-    )
-    return summarizeGroupVendors(
-      groupModelsData?.data?.items ?? [],
-      vendorNames
-    )
-  }, [groupVendorsReady, groupModelsData, groupVendorsData])
-
   const models = modelsData?.data || []
   const groups = useMemo<ApiKeyGroupOption[]>(
     () =>
@@ -227,12 +174,8 @@ export function ApiKeysMutateDrawer({
         label: key,
         desc: info.desc ? translateServerText(t, info.desc) : key,
         ratio: info.ratio,
-        vendors:
-          key === 'auto' || !groupVendorsReady
-            ? undefined
-            : (groupVendors.get(key) ?? []),
       })),
-    [groupsData, t, groupVendorsReady, groupVendors]
+    [groupsData, t]
   )
   const backendHasAuto = groups.some((g) => g.value === 'auto')
   const availableAutoGroupNames = useMemo(
@@ -409,11 +352,6 @@ export function ApiKeysMutateDrawer({
   }
 
   const handleSetExpiry = (months: number, days: number, hours: number) => {
-    if (months === 0 && days === 0 && hours === 0) {
-      form.setValue('expired_time', null)
-      return
-    }
-
     const now = new Date()
     now.setMonth(now.getMonth() + months)
     now.setDate(now.getDate() + days)
@@ -430,7 +368,13 @@ export function ApiKeysMutateDrawer({
     ? t('Enter quota in tokens')
     : t('Enter quota in {{currency}}', { currency: currencyLabel })
   const autoGroupsMode = form.watch('auto_groups_mode')
-  const unlimitedQuota = form.watch('unlimited_quota')
+
+  let submitLabel = t('Create')
+  if (isSubmitting) {
+    submitLabel = t('Saving...')
+  } else if (isUpdate) {
+    submitLabel = t('Save changes')
+  }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -471,6 +415,27 @@ export function ApiKeysMutateDrawer({
                     <FormControl>
                       <Input {...field} placeholder={t('Enter a name')} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name='model_limits'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Vendor')}</FormLabel>
+                    <FormControl>
+                      <VendorModelSelector
+                        models={models}
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t('Select models (empty for allow all)')}
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -578,60 +543,79 @@ export function ApiKeysMutateDrawer({
               <FormField
                 control={form.control}
                 name='expired_time'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('Expiration Time')}</FormLabel>
-                    <div className='grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center'>
-                      <FormControl>
-                        <DateTimePicker
-                          value={field.value ?? undefined}
-                          onChange={(date) => field.onChange(date ?? null)}
-                          placeholder={t('Never expires')}
-                          className='min-w-0 [&_input[type=time]]:w-24 sm:[&_input[type=time]]:w-32'
-                        />
-                      </FormControl>
-                      <div className='grid grid-cols-4 gap-2 sm:flex'>
-                        <Button
-                          type='button'
-                          variant='outline'
-                          size='sm'
-                          className='px-2 text-xs sm:px-3 sm:text-sm'
-                          onClick={() => handleSetExpiry(0, 0, 0)}
-                        >
-                          {t('Never')}
-                        </Button>
-                        <Button
-                          type='button'
-                          variant='outline'
-                          size='sm'
-                          className='px-2 text-xs sm:px-3 sm:text-sm'
-                          onClick={() => handleSetExpiry(1, 0, 0)}
-                        >
-                          {t('1 Month')}
-                        </Button>
-                        <Button
-                          type='button'
-                          variant='outline'
-                          size='sm'
-                          className='px-2 text-xs sm:px-3 sm:text-sm'
-                          onClick={() => handleSetExpiry(0, 1, 0)}
-                        >
-                          {t('1 Day')}
-                        </Button>
-                        <Button
-                          type='button'
-                          variant='outline'
-                          size='sm'
-                          className='px-2 text-xs sm:px-3 sm:text-sm'
-                          onClick={() => handleSetExpiry(0, 0, 1)}
-                        >
-                          {t('1 Hour')}
-                        </Button>
+                render={({ field }) => {
+                  const hasExpiry = field.value != null
+                  return (
+                    <FormItem>
+                      <div className={sideDrawerSwitchItemClassName()}>
+                        <div className='flex flex-col gap-0.5'>
+                          <FormLabel className='text-sm'>
+                            {t('Expiration Time')}
+                          </FormLabel>
+                          <FormDescription className='text-xs'>
+                            {t(
+                              'Enable to set an expiration date for this API key'
+                            )}
+                          </FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={hasExpiry}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                const next = new Date()
+                                next.setMonth(next.getMonth() + 1)
+                                field.onChange(next)
+                              } else {
+                                field.onChange(null)
+                              }
+                            }}
+                          />
+                        </FormControl>
                       </div>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                      {hasExpiry && (
+                        <div className='grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center'>
+                          <DateTimePicker
+                            value={field.value ?? undefined}
+                            onChange={(date) => field.onChange(date ?? null)}
+                            placeholder={t('Never expires')}
+                            className='min-w-0 [&_input[type=time]]:w-24 sm:[&_input[type=time]]:w-32'
+                          />
+                          <div className='grid grid-cols-3 gap-2 sm:flex'>
+                            <Button
+                              type='button'
+                              variant='outline'
+                              size='sm'
+                              className='px-2 text-xs sm:px-3 sm:text-sm'
+                              onClick={() => handleSetExpiry(1, 0, 0)}
+                            >
+                              {t('1 Month')}
+                            </Button>
+                            <Button
+                              type='button'
+                              variant='outline'
+                              size='sm'
+                              className='px-2 text-xs sm:px-3 sm:text-sm'
+                              onClick={() => handleSetExpiry(0, 1, 0)}
+                            >
+                              {t('1 Day')}
+                            </Button>
+                            <Button
+                              type='button'
+                              variant='outline'
+                              size='sm'
+                              className='px-2 text-xs sm:px-3 sm:text-sm'
+                              onClick={() => handleSetExpiry(0, 0, 1)}
+                            >
+                              {t('1 Hour')}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  )
+                }}
               />
 
               {!isUpdate && (
@@ -673,85 +657,29 @@ export function ApiKeysMutateDrawer({
                 icon={<WalletCards className='size-4' />}
                 iconTone='success'
               />
-              {!unlimitedQuota && (
-                <FormField
-                  control={form.control}
-                  name='remain_quota_dollars'
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{quotaLabel}</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type='number'
-                          step={tokensOnly ? 1 : 0.01}
-                          placeholder={quotaPlaceholder}
-                          onChange={(e) =>
-                            field.onChange(
-                              Number.parseFloat(e.target.value) || 0
-                            )
-                          }
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        {tokensOnly
-                          ? t('Enter the quota amount in tokens')
-                          : t('Enter the quota amount in {{currency}}', {
-                              currency: currencyLabel,
-                            })}
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              )}
-
               <FormField
                 control={form.control}
-                name='unlimited_quota'
-                render={({ field }) => (
-                  <FormItem className={sideDrawerSwitchItemClassName()}>
-                    <div className='flex flex-col gap-0.5'>
-                      <FormLabel className='text-sm'>
-                        {t('Unlimited Quota')}
-                      </FormLabel>
-                      <FormDescription className='text-xs'>
-                        {t('Enable unlimited quota for this API key')}
-                      </FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </SideDrawerSection>
-
-            <SideDrawerSection>
-              <SideDrawerSectionHeader
-                title={t('Vendors & Models')}
-                description={t('Pick a vendor, then choose its models')}
-                icon={<Layers className='size-4' />}
-                iconTone='info'
-              />
-              <FormField
-                control={form.control}
-                name='model_limits'
+                name='remain_quota_dollars'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('Model Limits')}</FormLabel>
+                    <FormLabel>{quotaLabel}</FormLabel>
                     <FormControl>
-                      <VendorModelSelector
-                        models={models}
-                        value={field.value}
-                        onChange={field.onChange}
+                      <Input
+                        {...field}
+                        type='number'
+                        step={tokensOnly ? 1 : 0.01}
+                        placeholder={quotaPlaceholder}
+                        onChange={(e) =>
+                          field.onChange(
+                            Number.parseFloat(e.target.value) || 0
+                          )
+                        }
                       />
                     </FormControl>
                     <FormDescription>
-                      {t('Select models (empty for allow all)')}
+                      {t(
+                        'Set the maximum amount this API key can spend. 0 = unlimited.'
+                      )}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -846,7 +774,7 @@ export function ApiKeysMutateDrawer({
           <SheetClose
             render={<Button variant='outline' className='w-full sm:w-auto' />}
           >
-            {t('Close')}
+            {isUpdate ? t('Close') : t('Cancel')}
           </SheetClose>
           <Button
             type='button'
@@ -854,7 +782,7 @@ export function ApiKeysMutateDrawer({
             disabled={!isFormInitialized || isSubmitting}
             className='w-full sm:w-auto'
           >
-            {isSubmitting ? t('Saving...') : t('Save changes')}
+            {submitLabel}
           </Button>
         </SheetFooter>
       </SheetContent>

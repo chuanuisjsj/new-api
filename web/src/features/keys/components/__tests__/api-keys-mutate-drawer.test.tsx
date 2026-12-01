@@ -134,8 +134,8 @@ async function renderCreateDrawer(): Promise<void> {
   )
   await waitFor(
     () => {
-      const saveButton = findButton('Save changes', false)
-      expect(saveButton).toBeEnabled()
+      const createButton = findButton('Create', false)
+      expect(createButton).toBeEnabled()
     },
     { timeout: 1500 }
   )
@@ -153,7 +153,7 @@ function findButton(text: string, required = true): HTMLButtonElement | null {
   return button ?? null
 }
 
-function getControlByLabel(labelText: 'Name' | 'Quantity'): HTMLInputElement
+function getControlByLabel(labelText: 'Name' | 'Quantity' | 'Quota (USD)'): HTMLInputElement
 function getControlByLabel(labelText: 'Group'): HTMLButtonElement
 function getControlByLabel(labelText: 'Auto group order'): HTMLElement
 function getControlByLabel(labelText: string): HTMLElement {
@@ -227,7 +227,7 @@ describe('API keys mutate drawer Auto group integration', () => {
 
     changeInput(getControlByLabel('Name'), 'batch')
     changeInput(getControlByLabel('Quantity'), '2')
-    fireEvent.click(findButton('Save changes', true))
+    fireEvent.click(findButton('Create', true))
     await waitFor(() => expect(createdPayloads).toHaveLength(2))
 
     expect(createdPayloads.length).toBe(2)
@@ -275,7 +275,7 @@ describe('API keys mutate drawer Auto group integration', () => {
     expect(findButton('Restore global Auto', true).disabled).toBe(false)
 
     changeInput(getControlByLabel('Name'), 'custom')
-    fireEvent.click(findButton('Save changes', true))
+    fireEvent.click(findButton('Create', true))
     await waitFor(() => expect(createdPayloads).toHaveLength(1))
     expect(createdPayloads[0]?.auto_groups).toEqual(['vip'])
   })
@@ -369,10 +369,11 @@ describe('API key expiry across editing sessions', () => {
       await waitFor(() =>
         expect(findButton('Save changes', true)).toBeEnabled()
       )
-      expect(
-        screen.getByRole('button', { name: 'Never expires' })
-      ).toBeVisible()
-      expect(screen.getByLabelText('Time')).toBeDisabled()
+      const expirySwitch = screen.getByRole('switch', {
+        name: 'Expiration Time',
+      })
+      expect(expirySwitch).not.toBeChecked()
+      expect(screen.queryByLabelText('Time')).toBeNull()
       fireEvent.click(findButton('Save changes', true))
       await waitFor(() =>
         expect(put).toHaveBeenLastCalledWith(
@@ -383,21 +384,29 @@ describe('API key expiry across editing sessions', () => {
     }
   )
 
-  test.each(['Never', 'Clear'])(
+  test.each(['switch', 'Clear'])(
     'submits a non-expiring key when its date is cleared with %s',
     async (action) => {
       const payloads: Array<Record<string, unknown>> = []
       installApiFixtures(payloads)
       await renderCreateDrawer()
       changeInput(getControlByLabel('Name'), 'no-expiry')
+      const expirySwitch = screen.getByRole('switch', {
+        name: 'Expiration Time',
+      })
+      expect(expirySwitch).not.toBeChecked()
+      fireEvent.click(expirySwitch)
+      expect(expirySwitch).toBeChecked()
       fireEvent.click(screen.getByRole('button', { name: '1 Month' }))
       expect(screen.getByLabelText('Time')).toBeEnabled()
-      fireEvent.click(screen.getByRole('button', { name: action }))
-      expect(
-        screen.getByRole('button', { name: 'Never expires' })
-      ).toBeVisible()
-      expect(screen.getByLabelText('Time')).toBeDisabled()
-      fireEvent.click(findButton('Save changes', true))
+      if (action === 'switch') {
+        fireEvent.click(expirySwitch)
+      } else {
+        fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+      }
+      expect(expirySwitch).not.toBeChecked()
+      expect(screen.queryByLabelText('Time')).toBeNull()
+      fireEvent.click(findButton('Create', true))
       await waitFor(() => expect(payloads).toHaveLength(1))
       expect(payloads[0]?.expired_time).toBe(-1)
     }
@@ -419,8 +428,43 @@ describe('API keys mutate drawer user quota query switch', () => {
     expect(quotaQuerySwitch).not.toBeChecked()
 
     changeInput(getControlByLabel('Name'), 'no-user-quota')
-    fireEvent.click(findButton('Save changes', true))
+    fireEvent.click(findButton('Create', true))
     await waitFor(() => expect(createdPayloads).toHaveLength(1))
     expect(createdPayloads[0]?.allow_user_quota_query).toBe(false)
+  })
+})
+
+describe('API keys mutate drawer quota field', () => {
+  test('defaults to 0 (unlimited) and sends unlimited_quota for a new key', async () => {
+    const createdPayloads: Array<Record<string, unknown>> = []
+    installApiFixtures(createdPayloads)
+    await renderCreateDrawer()
+
+    expect(
+      document.body.textContent?.includes(
+        'Set the maximum amount this API key can spend. 0 = unlimited.'
+      )
+    ).toBe(true)
+    const quotaInput = getControlByLabel('Quota (USD)')
+    expect(quotaInput).toHaveValue(0)
+
+    changeInput(getControlByLabel('Name'), 'unlimited-key')
+    fireEvent.click(findButton('Create', true))
+    await waitFor(() => expect(createdPayloads).toHaveLength(1))
+    expect(createdPayloads[0]?.unlimited_quota).toBe(true)
+    expect(createdPayloads[0]?.remain_quota).toBe(0)
+  })
+
+  test('sends a limited quota when a positive amount is entered', async () => {
+    const createdPayloads: Array<Record<string, unknown>> = []
+    installApiFixtures(createdPayloads)
+    await renderCreateDrawer()
+
+    changeInput(getControlByLabel('Name'), 'limited-key')
+    changeInput(getControlByLabel('Quota (USD)'), '10')
+    fireEvent.click(findButton('Create', true))
+    await waitFor(() => expect(createdPayloads).toHaveLength(1))
+    expect(createdPayloads[0]?.unlimited_quota).toBe(false)
+    expect(createdPayloads[0]?.remain_quota).toBe(5_000_000)
   })
 })

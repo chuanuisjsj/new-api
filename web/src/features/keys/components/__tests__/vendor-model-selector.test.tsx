@@ -40,6 +40,7 @@ await i18n.use(initReactI18next).init({
         'Search models': 'Search models',
         'No models available': 'No models available',
         '{{count}} models selected': '{{count}} models selected',
+        'Includes {{names}}': 'Includes {{names}}',
       },
     },
   },
@@ -146,6 +147,14 @@ describe('VendorModelSelector', () => {
       screen.getByRole('button', { name: 'deepseek-chat' })
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'kimi-k2' })).toBeInTheDocument()
+  })
+
+  test('shows the included sub-vendors under the grid for the domestic card', () => {
+    renderSelector({})
+
+    expect(screen.queryByText(/Includes/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Domestic models/ }))
+    expect(screen.getByText('Includes DeepSeek, Kimi')).toBeInTheDocument()
   })
 
   test('shows an empty state when no models are available', () => {

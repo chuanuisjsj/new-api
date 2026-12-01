@@ -7830,6 +7830,26 @@
     "Zoom": "Zoom",
     "Plugin routes": "Tuyến của plugin",
     "{{count}} models selected": "Đã chọn {{count}} mô hình",
-    "{{on}} of {{total}} on": "Đã bật {{on}}/{{total}}"
+    "{{on}} of {{total}} on": "Đã bật {{on}}/{{total}}",
+    "Tokens today": "Token hôm nay",
+    "Average response": "Thời gian phản hồi trung bình",
+    "Average time": "Thời gian trung bình",
+    "Platform discount": "Ưu đãi nền tảng",
+    "Granularity": "Độ chi tiết",
+    "Model distribution": "Phân bổ mô hình",
+    "Actual": "Thực tế",
+    "Token usage trend": "Xu hướng sử dụng token",
+    "Recent usage": "Sử dụng gần đây",
+    "View all": "Xem tất cả",
+    "View usage logs": "Xem nhật ký sử dụng",
+    "Cache read": "Đọc bộ nhớ đệm",
+    "Cache creation": "Tạo bộ nhớ đệm",
+    "Cache: {{value}}": "Bộ nhớ đệm: {{value}}",
+    "{{count}} platforms": "{{count}} nền tảng",
+    "Today's usage": "Mức dùng hôm nay",
+    "Use a redemption code for credits": "Dùng mã đổi để nhận tín dụng",
+    "Set the maximum amount this API key can spend. 0 = unlimited.": "Đặt số tiền tối đa mà khóa API này có thể chi tiêu. 0 = không giới hạn.",
+    "Enable to set an expiration date for this API key": "Bật để đặt ngày hết hạn cho khóa API này",
+    "Includes {{names}}": "Bao gồm {{names}}"
   }
 }

@@ -42,19 +42,12 @@ import {
   AutoGroupFlowBorder,
   GroupRatioBadge,
 } from './auto-group-visuals'
-import type { GroupVendorSummary } from '../lib/group-vendors'
 
 export type ApiKeyGroupOption = {
   value: string
   label: string
   desc?: string
   ratio?: number | string
-  /**
-   * Vendors and models this group contains, derived from live channels.
-   * `undefined` means unknown (not loaded, or not applicable such as the
-   * `auto` option); an empty array means the group has no models.
-   */
-  vendors?: GroupVendorSummary[]
 }
 
 type ApiKeyGroupComboboxProps = {
@@ -85,17 +78,11 @@ export function ApiKeyGroupCombobox({
 
     return options.filter((option) => {
       const ratioText = String(option.ratio ?? '').toLowerCase()
-      const vendorText =
-        option.vendors
-          ?.flatMap((vendor) => [vendor.name, ...vendor.models])
-          .join(' ')
-          .toLowerCase() ?? ''
       return (
         option.value.toLowerCase().includes(search) ||
         option.label.toLowerCase().includes(search) ||
         option.desc?.toLowerCase().includes(search) ||
-        ratioText.includes(search) ||
-        vendorText.includes(search)
+        ratioText.includes(search)
       )
     })
   }, [options, searchValue])
@@ -163,13 +150,13 @@ export function ApiKeyGroupCombobox({
       >
         <Command shouldFilter={false}>
           <CommandInput
-            placeholder={t('Search...')}
+            placeholder={t('Search groups...')}
             value={searchValue}
             onValueChange={setSearchValue}
           />
           <CommandList className='max-h-[360px]'>
             <CommandEmpty>{t('No group found.')}</CommandEmpty>
-            <CommandGroup className='p-2 [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 [&_[cmdk-group-items]]:gap-2 md:[&_[cmdk-group-items]]:grid-cols-3'>
+            <CommandGroup className='p-2 [&_[cmdk-group-items]]:flex [&_[cmdk-group-items]]:flex-col [&_[cmdk-group-items]]:gap-2'>
               {filteredOptions.map((option) => {
                 const isAutoOption = option.value === 'auto'
                 const isSelected = value === option.value
@@ -188,7 +175,7 @@ export function ApiKeyGroupCombobox({
                       isAutoOption &&
                         cn(
                           AUTO_GROUP_FRAME_CLASS_NAME,
-                          'col-span-full border-primary/35 data-[selected=true]:border-primary/55'
+                          'border-primary/35 data-[selected=true]:border-primary/55'
                         )
                     )}
                   >
@@ -218,40 +205,10 @@ export function ApiKeyGroupCombobox({
                         />
                       </span>
                       {option.desc && option.desc !== option.label && (
-                        <span className='text-muted-foreground line-clamp-1 text-xs'>
+                        <span className='text-muted-foreground line-clamp-3 text-xs leading-relaxed'>
                           {option.desc}
                         </span>
                       )}
-                      {option.vendors !== undefined &&
-                        (option.vendors.length === 0 ? (
-                          <span className='text-muted-foreground text-xs'>
-                            {t('No models in this group')}
-                          </span>
-                        ) : (
-                          <span className='flex flex-col gap-1.5'>
-                            {option.vendors.map((vendor) => (
-                              <span
-                                key={vendor.name}
-                                className='flex flex-col gap-0.5'
-                              >
-                                <span className='text-xs font-medium'>
-                                  {vendor.name}
-                                </span>
-                                <span className='font-mono text-[11px] leading-relaxed break-words text-muted-foreground'>
-                                  {vendor.models.slice(0, 2).join(', ')}
-                                  {vendor.models.length > 2 && (
-                                    <>
-                                      {' '}
-                                      {t('+{{count}} more', {
-                                        count: vendor.models.length - 2,
-                                      })}
-                                    </>
-                                  )}
-                                </span>
-                              </span>
-                            ))}
-                          </span>
-                        ))}
                     </span>
                   </CommandItem>
                 )

@@ -16,7 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { QuotaDataItem } from '@/features/dashboard/types'
+import type {
+  FlowQuotaDataItem,
+  QuotaDataItem,
+} from '@/features/dashboard/types'
 
 /**
  * Safe division: handles NaN and Infinity cases
@@ -30,6 +33,56 @@ export function safeDivide(
   if (isNaN(result) || !isFinite(result)) return 0
   const factor = Math.pow(10, precision)
   return Math.round(result * factor) / factor
+}
+
+/** One model's aggregated usage, for the model distribution table. */
+export interface ModelUsageRow {
+  model: string
+  count: number
+  tokens: number
+  quota: number
+}
+
+/** Aggregate quota items by model, sorted by charged quota descending. */
+export function aggregateModelTotals(data: QuotaDataItem[]): ModelUsageRow[] {
+  const byModel = new Map<string, ModelUsageRow>()
+  for (const item of data) {
+    const model = item.model_name?.trim() || 'Unknown'
+    const row = byModel.get(model) ?? { model, count: 0, tokens: 0, quota: 0 }
+    row.count += Number(item.count) || 0
+    row.tokens += Number(item.token_used) || 0
+    row.quota += Number(item.quota) || 0
+    byModel.set(model, row)
+  }
+  return [...byModel.values()].sort((a, b) => b.quota - a.quota)
+}
+
+/** One group's aggregated usage, for the platform discount section. */
+export interface GroupUsageRow {
+  group: string
+  count: number
+  tokens: number
+  quota: number
+}
+
+/**
+ * Aggregate flow items by the group they used (falling back to the channel
+ * name when no group was recorded), sorted by charged quota descending.
+ */
+export function aggregateGroupUsage(
+  data: FlowQuotaDataItem[]
+): GroupUsageRow[] {
+  const byGroup = new Map<string, GroupUsageRow>()
+  for (const item of data) {
+    const group =
+      item.use_group?.trim() || item.channel_name?.trim() || 'Unknown'
+    const row = byGroup.get(group) ?? { group, count: 0, tokens: 0, quota: 0 }
+    row.count += Number(item.count) || 0
+    row.tokens += Number(item.token_used) || 0
+    row.quota += Number(item.quota) || 0
+    byGroup.set(group, row)
+  }
+  return [...byGroup.values()].sort((a, b) => b.quota - a.quota)
 }
 
 /**

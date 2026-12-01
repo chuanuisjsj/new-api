@@ -7830,6 +7830,26 @@
     "Zoom": "Zoom",
     "Plugin routes": "Маршруты плагина",
     "{{count}} models selected": "Выбрано моделей: {{count}}",
-    "{{on}} of {{total}} on": "Включено {{on}} из {{total}}"
+    "{{on}} of {{total}} on": "Включено {{on}} из {{total}}",
+    "Tokens today": "Токенов сегодня",
+    "Average response": "Среднее время ответа",
+    "Average time": "Среднее время",
+    "Platform discount": "Скидка платформы",
+    "Granularity": "Гранулярность",
+    "Model distribution": "Распределение моделей",
+    "Actual": "Фактически",
+    "Token usage trend": "Тренд использования токенов",
+    "Recent usage": "Недавнее использование",
+    "View all": "Показать все",
+    "View usage logs": "Просмотреть журналы использования",
+    "Cache read": "Чтение из кэша",
+    "Cache creation": "Создание кэша",
+    "Cache: {{value}}": "Кэш: {{value}}",
+    "{{count}} platforms": "{{count}} платформ",
+    "Today's usage": "Расход за сегодня",
+    "Use a redemption code for credits": "Использовать код погашения для получения кредитов",
+    "Set the maximum amount this API key can spend. 0 = unlimited.": "Установите максимальную сумму, которую может потратить этот API-ключ. 0 = без ограничений.",
+    "Enable to set an expiration date for this API key": "Включите, чтобы задать срок действия этого API-ключа",
+    "Includes {{names}}": "Включает {{names}}"
   }
 }

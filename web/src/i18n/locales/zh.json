@@ -7830,6 +7830,26 @@
     "Zoom": "缩放",
     "Plugin routes": "插件路由",
     "{{count}} models selected": "已选 {{count}} 个模型",
-    "{{on}} of {{total}} on": "已开启 {{on}}/{{total}}"
+    "{{on}} of {{total}} on": "已开启 {{on}}/{{total}}",
+    "Tokens today": "今日 Token",
+    "Average response": "平均响应",
+    "Average time": "平均时间",
+    "Platform discount": "平台折扣",
+    "Granularity": "粒度",
+    "Model distribution": "模型分布",
+    "Actual": "实际",
+    "Token usage trend": "Token 使用趋势",
+    "Recent usage": "最近使用",
+    "View all": "查看全部",
+    "View usage logs": "查看使用记录",
+    "Cache read": "缓存读取",
+    "Cache creation": "缓存创建",
+    "Cache: {{value}}": "缓存：{{value}}",
+    "{{count}} platforms": "{{count}} 个平台",
+    "Today's usage": "今日消费",
+    "Use a redemption code for credits": "使用兑换码兑换额度",
+    "Set the maximum amount this API key can spend. 0 = unlimited.": "设置此密钥可消费的最大金额。0 = 无限制。",
+    "Enable to set an expiration date for this API key": "启用后可为此 API 密钥设置过期时间",
+    "Includes {{names}}": "包含{{names}}"
   }
 }

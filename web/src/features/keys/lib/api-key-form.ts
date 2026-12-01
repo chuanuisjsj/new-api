@@ -35,9 +35,10 @@ export function getApiKeyFormSchema(t: TFunction, maxAutoGroups = 5) {
   return z
     .object({
       name: z.string().min(1, t('Please enter a name')),
+      // 0 means unlimited (the quota input doubles as the unlimited switch,
+      // matching the reference station's "0 = unlimited" form).
       remain_quota_dollars: z.number().optional(),
       expired_time: z.date().nullable(),
-      unlimited_quota: z.boolean(),
       model_limits: z.array(z.string()),
       allow_ips: z.string().optional(),
       allow_user_quota_query: z.boolean(),
@@ -81,14 +82,11 @@ export function getApiKeyFormSchema(t: TFunction, maxAutoGroups = 5) {
         }
       }
 
-      if (data.unlimited_quota) {
+      if (data.remain_quota_dollars === undefined) {
         return
       }
 
-      if (
-        data.remain_quota_dollars === undefined ||
-        data.remain_quota_dollars < 0
-      ) {
+      if (data.remain_quota_dollars < 0) {
         ctx.addIssue({
           code: 'custom',
           path: ['remain_quota_dollars'],
@@ -106,9 +104,8 @@ export type ApiKeyFormValues = z.infer<ReturnType<typeof getApiKeyFormSchema>>
 
 export const API_KEY_FORM_DEFAULT_VALUES: ApiKeyFormValues = {
   name: '',
-  remain_quota_dollars: 10,
+  remain_quota_dollars: 0,
   expired_time: null,
-  unlimited_quota: true,
   model_limits: [],
   allow_ips: '',
   allow_user_quota_query: true,
@@ -141,15 +138,16 @@ export function getApiKeyFormDefaultValues(
 export function transformFormDataToPayload(
   data: ApiKeyFormValues
 ): ApiKeyFormData {
+  // A zero quota means unlimited, matching the reference station's form.
+  const quotaDollars = data.remain_quota_dollars || 0
   return {
     name: data.name,
-    remain_quota: data.unlimited_quota
-      ? 0
-      : parseQuotaFromDollars(data.remain_quota_dollars || 0),
+    remain_quota:
+      quotaDollars === 0 ? 0 : parseQuotaFromDollars(quotaDollars),
     expired_time: data.expired_time
       ? Math.floor(data.expired_time.getTime() / 1000)
       : -1,
-    unlimited_quota: data.unlimited_quota,
+    unlimited_quota: quotaDollars === 0,
     model_limits_enabled: data.model_limits.length > 0,
     model_limits: data.model_limits.join(','),
     allow_ips: data.allow_ips || '',
@@ -185,7 +183,6 @@ export function transformApiKeyToFormDefaults(
       : quotaUnitsToDollars(apiKey.remain_quota),
     expired_time:
       apiKey.expired_time > 0 ? new Date(apiKey.expired_time * 1000) : null,
-    unlimited_quota: apiKey.unlimited_quota,
     model_limits: apiKey.model_limits
       ? apiKey.model_limits.split(',').filter(Boolean)
       : [],

@@ -7830,6 +7830,26 @@
     "Zoom": "Zoom",
     "Plugin routes": "Plugin routes",
     "{{count}} models selected": "{{count}} models selected",
-    "{{on}} of {{total}} on": "{{on}} of {{total}} on"
+    "{{on}} of {{total}} on": "{{on}} of {{total}} on",
+    "Tokens today": "Tokens today",
+    "Average response": "Average response",
+    "Average time": "Average time",
+    "Platform discount": "Platform discount",
+    "Granularity": "Granularity",
+    "Model distribution": "Model distribution",
+    "Actual": "Actual",
+    "Token usage trend": "Token usage trend",
+    "Recent usage": "Recent usage",
+    "View all": "View all",
+    "View usage logs": "View usage logs",
+    "Cache read": "Cache read",
+    "Cache creation": "Cache creation",
+    "Cache: {{value}}": "Cache: {{value}}",
+    "{{count}} platforms": "{{count}} platforms",
+    "Today's usage": "Today's usage",
+    "Use a redemption code for credits": "Use a redemption code for credits",
+    "Set the maximum amount this API key can spend. 0 = unlimited.": "Set the maximum amount this API key can spend. 0 = unlimited.",
+    "Enable to set an expiration date for this API key": "Enable to set an expiration date for this API key",
+    "Includes {{names}}": "Includes {{names}}"
   }
 }

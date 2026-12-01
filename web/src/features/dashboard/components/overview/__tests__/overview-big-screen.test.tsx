@@ -32,7 +32,7 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { OverviewDashboard } from '../overview-dashboard'
 
-// The big-screen overview renders VChart charts, whose ESM build cannot be
+// The reference overview renders VChart charts, whose ESM build cannot be
 // loaded by vitest; stub the chart out like the performance-metrics tests.
 vi.mock('@visactor/react-vchart', () => ({ VChart: () => null }))
 vi.mock('@visactor/vchart', () => ({
@@ -44,14 +44,58 @@ let quotaItems: Array<{
   created_at: number
   count: number
   quota: number
+  token_used: number
+  cache_read_tokens: number
+  cache_creation_tokens: number
+  model_name: string
+}> = []
+let flowItems: Array<{
+  created_at: number
+  use_group: string
+  channel_name: string
+  count: number
+  quota: number
+  token_used: number
+}> = []
+let logItems: Array<{
+  id: number
+  created_at: number
+  model_name: string
+  quota: number
+  prompt_tokens: number
+  completion_tokens: number
 }> = []
 
 const now = Math.floor(Date.now() / 1000)
 const todayItems = [
-  { created_at: now - 3600, count: 10, quota: 5000 },
-  { created_at: now - 1800, count: 5, quota: 2000 },
+  {
+    created_at: now - 3600,
+    count: 10,
+    quota: 5000,
+    token_used: 12000,
+    cache_read_tokens: 2000,
+    cache_creation_tokens: 500,
+    model_name: 'gpt-4o-mini',
+  },
+  {
+    created_at: now - 1800,
+    count: 5,
+    quota: 2000,
+    token_used: 8000,
+    cache_read_tokens: 1000,
+    cache_creation_tokens: 0,
+    model_name: 'claude-sonnet-4',
+  },
 ]
-const olderItem = { created_at: now - 3 * 86400, count: 2, quota: 1000 }
+const olderItem = {
+  created_at: now - 3 * 86400,
+  count: 2,
+  quota: 1000,
+  token_used: 3000,
+  cache_read_tokens: 0,
+  cache_creation_tokens: 0,
+  model_name: 'gpt-4o-mini',
+}
 
 beforeEach(() => {
   window.localStorage.clear()
@@ -65,6 +109,34 @@ beforeEach(() => {
     request_count: 1234,
   })
   quotaItems = [...todayItems, olderItem]
+  flowItems = [
+    {
+      created_at: now - 3600,
+      use_group: 'default',
+      channel_name: 'OpenAI',
+      count: 12,
+      quota: 6000,
+      token_used: 18000,
+    },
+    {
+      created_at: now - 3600,
+      use_group: 'vip',
+      channel_name: 'Anthropic',
+      count: 5,
+      quota: 1000,
+      token_used: 2000,
+    },
+  ]
+  logItems = [
+    {
+      id: 1,
+      created_at: now - 600,
+      model_name: 'gpt-4o-mini',
+      quota: 120,
+      prompt_tokens: 800,
+      completion_tokens: 200,
+    },
+  ]
   client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -119,7 +191,27 @@ beforeEach(() => {
           },
         }
       }
+      case '/api/data/flow/self':
+        return {
+          data: {
+            success: true,
+            data: flowItems,
+          },
+        }
       default:
+        if (url.startsWith('/api/log/self')) {
+          return {
+            data: {
+              success: true,
+              data: {
+                items: logItems,
+                total: logItems.length,
+                page: 1,
+                page_size: 5,
+              },
+            },
+          }
+        }
         throw new Error(`Unexpected dashboard request: ${url}`)
     }
   })
@@ -147,45 +239,74 @@ async function renderOverview() {
 }
 
 describe('overview big screen', () => {
-  it('shows big-number KPIs, trend, quota ring and resource status', async () => {
+  it('shows the reference KPI grid, platform, model, trend, recent and quick-action sections', async () => {
     await renderOverview()
 
-    expect(
-      await screen.findByRole('heading', { name: 'Usage at a glance' })
-    ).toBeInTheDocument()
-    const heading = screen.getByRole('heading', { name: 'Usage at a glance' })
-    const kpiSection = heading.closest('div')?.parentElement as HTMLElement
-    const kpi = within(kpiSection)
-    expect(kpi.getByText('Requests today')).toBeInTheDocument()
+    const kpiGrid = screen
+      .getByText('Tokens today')
+      .closest('.grid') as HTMLElement
+    const kpi = within(kpiGrid)
+    for (const title of [
+      'Balance',
+      'API Keys',
+      'Requests today',
+      'Usage today',
+      'Tokens today',
+      'Total tokens',
+      'Performance',
+      'Average response',
+    ]) {
+      expect(kpi.getByText(title)).toBeInTheDocument()
+    }
     expect(await kpi.findByText('15')).toBeInTheDocument()
-    expect(kpi.getByText('Usage today')).toBeInTheDocument()
-    expect(kpi.getByText('Credit remaining')).toBeInTheDocument()
-    expect(await kpi.findByText('20% Used')).toBeInTheDocument()
-    expect(kpi.getByText('API Keys')).toBeInTheDocument()
-    expect(screen.getByText('Usage trend')).toBeInTheDocument()
-    expect(screen.getByText('Last 7 days')).toBeInTheDocument()
-    expect(screen.getByText('Quota usage')).toBeInTheDocument()
-    expect(screen.getByText('Resource status')).toBeInTheDocument()
+    expect(kpi.getByText('2 Enabled')).toBeInTheDocument()
+    expect(kpi.getByText('20K')).toBeInTheDocument()
+    expect(kpi.getByText('23K')).toBeInTheDocument()
+    expect(kpiGrid.className).toContain('grid-cols-2')
+    expect(kpiGrid.className).toContain('lg:grid-cols-4')
+
+    const platform = within(screen.getByLabelText('Platform discount'))
+    expect(await platform.findByText('default')).toBeInTheDocument()
+    expect(platform.getByText('vip')).toBeInTheDocument()
+    expect(platform.getByText('Requests: 12')).toBeInTheDocument()
+    expect(platform.getByText('Requests: 5')).toBeInTheDocument()
+
+    expect(screen.getByLabelText('Time range')).toBeInTheDocument()
+    expect(screen.getByLabelText('Granularity')).toBeInTheDocument()
     expect(
-      await screen.findByRole('link', { name: /Available models/ })
+      screen.getByRole('button', { name: 'Refresh' })
     ).toBeInTheDocument()
 
-    const kpiGrid = kpiSection.querySelector('.grid')
-    expect(kpiGrid?.className).toContain('grid-cols-1')
-    expect(kpiGrid?.className).toContain('sm:grid-cols-2')
-    expect(kpiGrid?.className).toContain('xl:grid-cols-4')
+    const distribution = within(screen.getByLabelText('Model distribution'))
+    expect(await distribution.findByText('gpt-4o-mini')).toBeInTheDocument()
+    expect(distribution.getByText('claude-sonnet-4')).toBeInTheDocument()
+    expect(distribution.getByText('Actual')).toBeInTheDocument()
+    expect(distribution.getByText('Standard')).toBeInTheDocument()
 
-    const statusTitle = screen.getByText('Resource status')
-    const panelsGrid = statusTitle.closest('.grid')
-    expect(panelsGrid?.className).toContain('grid-cols-1')
-    expect(panelsGrid?.className).toContain('lg:grid-cols-2')
+    expect(screen.getByLabelText('Token usage trend')).toBeInTheDocument()
+
+    const recent = within(screen.getByLabelText('Recent usage'))
+    expect(await recent.findByText('gpt-4o-mini')).toBeInTheDocument()
+    expect(
+      recent.getByRole('link', { name: /View all/ })
+    ).toHaveAttribute('href', '/usage-logs')
+
+    const actions = within(screen.getByLabelText('Quick actions'))
+    expect(actions.getByText('Create API Key')).toBeInTheDocument()
+    expect(actions.getByText('View usage logs')).toBeInTheDocument()
+    expect(actions.getByText('Redemption codes')).toBeInTheDocument()
   })
 
-  it('shows an empty state for the trend chart when there is no usage data', async () => {
+  it('shows empty states for the range sections when there is no usage data', async () => {
     quotaItems = []
+    flowItems = []
+    logItems = []
     await renderOverview()
 
-    expect(await screen.findByText('No data available')).toBeInTheDocument()
+    expect(
+      (await screen.findAllByText('No data available')).length
+    ).toBeGreaterThan(0)
     expect(screen.getByText('Requests today')).toBeInTheDocument()
+    expect(await screen.findByText('15')).toBeInTheDocument()
   })
 })

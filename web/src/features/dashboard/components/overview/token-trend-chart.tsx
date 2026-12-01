@@ -17,33 +17,32 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { VChart } from '@visactor/react-vchart'
-import { AreaChart } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { IconBadge } from '@/components/ui/icon-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useTheme } from '@/context/theme-provider'
 import {
-  aggregateDailyTrend,
-  buildTrendSeriesValues,
+  aggregateTokenTrend,
+  type TokenTrendPoint,
 } from '@/features/dashboard/lib/overview-trend'
 import type { QuotaDataItem } from '@/features/dashboard/types'
-import { formatNumber, formatQuota } from '@/lib/format'
+import { formatCompactNumber, formatNumber } from '@/lib/format'
+import type { TimeGranularity } from '@/lib/time'
 import { VCHART_OPTION } from '@/lib/vchart'
 
 let themeManagerPromise: Promise<
   (typeof import('@visactor/vchart'))['ThemeManager']
 > | null = null
 
-const TREND_DAY_COUNT = 7
-
-interface UsageTrendChartProps {
+interface TokenTrendChartProps {
   data: QuotaDataItem[]
   loading?: boolean
+  dayCount?: number
+  timeGranularity?: TimeGranularity
 }
 
-export function UsageTrendChart(props: UsageTrendChartProps) {
+export function TokenTrendChart(props: TokenTrendChartProps) {
   const { t } = useTranslation()
   const { resolvedTheme } = useTheme()
   const [themeReady, setThemeReady] = useState(false)
@@ -70,25 +69,44 @@ export function UsageTrendChart(props: UsageTrendChartProps) {
     updateTheme()
   }, [resolvedTheme])
 
-  const requestsLabel = t('Requests')
-  const usageLabel = t('Usage')
+  const dayCount = props.dayCount ?? 7
+  const timeGranularity = props.timeGranularity ?? 'day'
+  const tokensLabel = t('Tokens')
+  const cacheReadLabel = t('Cache read')
+  const cacheCreationLabel = t('Cache creation')
 
-  const points = useMemo(
-    () => aggregateDailyTrend(props.loading ? [] : props.data, TREND_DAY_COUNT),
-    [props.data, props.loading]
+  const points: TokenTrendPoint[] = useMemo(
+    () =>
+      aggregateTokenTrend(
+        props.loading ? [] : props.data,
+        timeGranularity,
+        dayCount
+      ),
+    [props.data, props.loading, timeGranularity, dayCount]
   )
-  const hasData = points.some((point) => point.requests > 0 || point.usage > 0)
+  const hasData = points.some(
+    (point) => point.tokens > 0 || point.cacheRead > 0 || point.cacheCreation > 0
+  )
+
   const values = useMemo(
-    () => buildTrendSeriesValues(points, requestsLabel, usageLabel),
-    [points, requestsLabel, usageLabel]
+    () =>
+      points.flatMap((point) => [
+        { Time: point.time, Value: point.tokens, Type: tokensLabel },
+        { Time: point.time, Value: point.cacheRead, Type: cacheReadLabel },
+        {
+          Time: point.time,
+          Value: point.cacheCreation,
+          Type: cacheCreationLabel,
+        },
+      ]),
+    [points, tokensLabel, cacheReadLabel, cacheCreationLabel]
   )
 
   const chartKey = [
-    'trend',
+    'token-trend',
     points.length,
     hasData ? 'data' : 'empty',
-    points.at(-1)?.requests ?? 0,
-    points.at(-1)?.usage ?? 0,
+    points.at(-1)?.tokens ?? 0,
     resolvedTheme,
   ].join('-')
 
@@ -116,36 +134,20 @@ export function UsageTrendChart(props: UsageTrendChartProps) {
           axes: [
             {
               orient: 'left',
-              seriesIndex: 0,
               type: 'linear',
               label: {
-                formatMethod: (value: number) => formatNumber(value),
-              },
-            },
-            {
-              orient: 'right',
-              seriesIndex: 1,
-              type: 'linear',
-              label: {
-                formatMethod: (value: number) => formatQuota(value),
+                formatMethod: (value: number) => formatCompactNumber(value),
               },
             },
             { orient: 'bottom', type: 'band' },
           ],
-          color: {
-            type: 'ordinal',
-            domain: [requestsLabel, usageLabel],
-            range: ['#5B8FF9', '#5AD8A6'],
-          },
           tooltip: {
             mark: {
               content: [
                 {
                   key: (datum: Record<string, unknown>) => datum?.Type,
                   value: (datum: Record<string, unknown>) =>
-                    datum?.Type === requestsLabel
-                      ? formatNumber(Number(datum?.Value) || 0)
-                      : formatQuota(Number(datum?.Value) || 0),
+                    formatNumber(Number(datum?.Value) || 0),
                 },
               ],
             },
@@ -158,21 +160,18 @@ export function UsageTrendChart(props: UsageTrendChartProps) {
                 },
               ],
               updateContent: (
-                array: Array<{
-                  key: string
-                  value: string | number
-                }>
+                array: Array<{ key: string; value: string | number }>
               ) => {
-                array.sort(
-                  (a, b) => (Number(b.value) || 0) - (Number(a.value) || 0)
-                )
+                let sum = 0
                 for (let i = 0; i < array.length; i++) {
-                  const raw = Number(array[i].value) || 0
-                  array[i].value =
-                    array[i].key === requestsLabel
-                      ? formatNumber(raw)
-                      : formatQuota(raw)
+                  const v = Number(array[i].value) || 0
+                  sum += v
+                  array[i].value = formatNumber(v)
                 }
+                array.unshift({
+                  key: t('Total:'),
+                  value: formatNumber(sum),
+                })
                 return array
               },
             },
@@ -191,7 +190,6 @@ export function UsageTrendChart(props: UsageTrendChartProps) {
           },
           point: { visible: false },
           background: { fill: 'transparent' },
-          theme: resolvedTheme === 'dark' ? 'dark' : 'light',
           animation: true,
         }}
         option={VCHART_OPTION}
@@ -200,18 +198,14 @@ export function UsageTrendChart(props: UsageTrendChartProps) {
   }
 
   return (
-    <div className='bg-card overflow-hidden rounded-2xl border shadow-xs'>
-      <div className='flex items-center gap-2 border-b px-3 py-2.5 sm:px-5 sm:py-3'>
-        <IconBadge tone='info' size='sm'>
-          <AreaChart />
-        </IconBadge>
-        <div className='text-sm font-semibold'>{t('Usage trend')}</div>
-        <span className='text-muted-foreground text-xs'>
-          {t('Last 7 days')}
-        </span>
+    <section
+      aria-label={t('Token usage trend')}
+      className='bg-card overflow-hidden rounded-2xl border shadow-xs'
+    >
+      <div className='flex items-center justify-between gap-2 border-b px-3 py-2.5 sm:px-5 sm:py-3'>
+        <h3 className='text-sm font-semibold'>{t('Token usage trend')}</h3>
       </div>
-
-      <div className='h-[280px] p-1.5 sm:h-80 sm:p-2'>{chartBody}</div>
-    </div>
+      <div className='h-[260px] p-1.5 sm:h-72 sm:p-2'>{chartBody}</div>
+    </section>
   )
 }

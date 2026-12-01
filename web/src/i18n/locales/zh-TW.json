@@ -7830,6 +7830,26 @@
     "Zoom": "縮放",
     "Plugin routes": "外掛路由",
     "{{count}} models selected": "已選 {{count}} 個模型",
-    "{{on}} of {{total}} on": "已開啟 {{on}}/{{total}}"
+    "{{on}} of {{total}} on": "已開啟 {{on}}/{{total}}",
+    "Tokens today": "今日 Token",
+    "Average response": "平均回應",
+    "Average time": "平均時間",
+    "Platform discount": "平台折扣",
+    "Granularity": "粒度",
+    "Model distribution": "模型分佈",
+    "Actual": "實際",
+    "Token usage trend": "Token 使用趨勢",
+    "Recent usage": "最近使用",
+    "View all": "查看全部",
+    "View usage logs": "查看使用記錄",
+    "Cache read": "快取讀取",
+    "Cache creation": "快取建立",
+    "Cache: {{value}}": "快取：{{value}}",
+    "{{count}} platforms": "{{count}} 個平台",
+    "Today's usage": "今日消費",
+    "Use a redemption code for credits": "使用兌換碼兌換額度",
+    "Set the maximum amount this API key can spend. 0 = unlimited.": "設定此金鑰可消費的最大金額。0 = 無限制。",
+    "Enable to set an expiration date for this API key": "啟用後可為此 API 金鑰設定過期時間",
+    "Includes {{names}}": "包含{{names}}"
   }
 }

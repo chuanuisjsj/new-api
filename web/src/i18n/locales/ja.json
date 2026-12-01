@@ -7830,6 +7830,26 @@
     "Zoom": "ズーム",
     "Plugin routes": "プラグインルート",
     "{{count}} models selected": "{{count}}件のモデルを選択中",
-    "{{on}} of {{total}} on": "{{total}} 件中 {{on}} 件オン"
+    "{{on}} of {{total}} on": "{{total}} 件中 {{on}} 件オン",
+    "Tokens today": "今日のトークン",
+    "Average response": "平均応答",
+    "Average time": "平均時間",
+    "Platform discount": "プラットフォーム割引",
+    "Granularity": "粒度",
+    "Model distribution": "モデル分布",
+    "Actual": "実際",
+    "Token usage trend": "トークン使用推移",
+    "Recent usage": "最近の使用",
+    "View all": "すべて表示",
+    "View usage logs": "使用ログを表示",
+    "Cache read": "キャッシュ読み取り",
+    "Cache creation": "キャッシュ作成",
+    "Cache: {{value}}": "キャッシュ：{{value}}",
+    "{{count}} platforms": "{{count}} プラットフォーム",
+    "Today's usage": "今日の使用量",
+    "Use a redemption code for credits": "引き換えコードでクレジットを取得",
+    "Set the maximum amount this API key can spend. 0 = unlimited.": "この API キーが使用できる最大金額を設定します。0 = 無制限。",
+    "Enable to set an expiration date for this API key": "有効にするとこの API キーの有効期限を設定できます",
+    "Includes {{names}}": "{{names}}を含む"
   }
 }

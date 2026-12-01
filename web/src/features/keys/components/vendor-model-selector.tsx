@@ -36,6 +36,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { toIntlLocale } from '@/i18n/languages'
 import { cn } from '@/lib/utils'
 
 import {
@@ -137,7 +138,7 @@ function ModelChipList(props: {
 }
 
 export function VendorModelSelector(props: VendorModelSelectorProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [expandedCard, setExpandedCard] = useState<VendorCardId | null>(null)
   const [query, setQuery] = useState('')
 
@@ -148,6 +149,19 @@ export function VendorModelSelector(props: VendorModelSelectorProps) {
   const activeCard =
     groups.find((group) => group.id === expandedCard) ?? groups[0] ?? null
   const activeCardId = activeCard?.id ?? null
+  // The reference station lists a domestic card's sub-vendors under the
+  // grid ("Includes DeepSeek, Kimi, GLM, MiniMax").
+  const activeSubVendorNames = useMemo(() => {
+    if (!activeCard?.subVendors) return null
+    const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+    const names = activeCard.subVendors.map(
+      (sub) => MODEL_VENDOR_LABELS[sub.id]
+    )
+    return new Intl.ListFormat(locale, {
+      style: 'narrow',
+      type: 'conjunction',
+    }).format(names)
+  }, [activeCard, i18n.language, i18n.resolvedLanguage])
 
   const getCardLabel = (group: VendorCardGroup): string => {
     if (group.id === 'domestic') return t('Domestic models')
@@ -228,14 +242,34 @@ export function VendorModelSelector(props: VendorModelSelectorProps) {
                   <Check className='size-3' aria-hidden='true' />
                 </span>
               )}
-              <span
-                className={cn(
-                  'flex size-9 items-center justify-center rounded-lg',
-                  meta.tileClass
-                )}
-              >
-                <Icon className='size-4.5' aria-hidden='true' />
-              </span>
+              {group.subVendors ? (
+                <span className='flex items-center gap-1' aria-hidden='true'>
+                  {group.subVendors.map((sub) => {
+                    const subMeta = SUB_VENDOR_META[sub.id]
+                    const SubIcon = subMeta.icon
+                    return (
+                      <span
+                        key={sub.id}
+                        className={cn(
+                          'flex size-9 items-center justify-center rounded-lg',
+                          subMeta.tileClass
+                        )}
+                      >
+                        <SubIcon className='size-4' />
+                      </span>
+                    )
+                  })}
+                </span>
+              ) : (
+                <span
+                  className={cn(
+                    'flex size-9 items-center justify-center rounded-lg',
+                    meta.tileClass
+                  )}
+                >
+                  <Icon className='size-4.5' aria-hidden='true' />
+                </span>
+              )}
               <span className='flex flex-col gap-0.5'>
                 <span className='truncate text-sm font-semibold'>
                   {getCardLabel(group)}
@@ -249,6 +283,12 @@ export function VendorModelSelector(props: VendorModelSelectorProps) {
           )
         })}
       </div>
+
+      {activeSubVendorNames && (
+        <p className='text-muted-foreground text-xs'>
+          {t('Includes {{names}}', { names: activeSubVendorNames })}
+        </p>
+      )}
 
       {activeCard && (
         <div className='bg-muted/30 flex flex-col gap-3 rounded-xl border p-3'>

@@ -23,6 +23,7 @@ import type { QuotaDataItem } from '@/features/dashboard/types'
 
 import {
   aggregateDailyTrend,
+  aggregateTokenTrend,
   buildTrendSeriesValues,
   getQuotaUsageRatio,
 } from '../overview-trend'
@@ -74,6 +75,76 @@ describe('aggregateDailyTrend', () => {
 
   it('returns no points for a non-positive day count', () => {
     expect(aggregateDailyTrend([], 0)).toEqual([])
+  })
+})
+
+describe('aggregateTokenTrend', () => {
+  it('aggregates tokens and cache tokens per day in ascending order', () => {
+    const data: QuotaDataItem[] = [
+      {
+        created_at: unix('2026-12-01T10:00:00'),
+        token_used: 100,
+        cache_read_tokens: 20,
+        cache_creation_tokens: 5,
+      },
+      { created_at: unix('2026-12-01T15:00:00'), token_used: 50 },
+      {
+        created_at: unix('2026-11-30T09:00:00'),
+        token_used: 200,
+        cache_read_tokens: 10,
+      },
+    ]
+
+    const points = aggregateTokenTrend(
+      data,
+      'day',
+      3,
+      unix('2026-12-01T12:00:00')
+    )
+
+    expect(points).toEqual([
+      { time: '11-29', tokens: 0, cacheRead: 0, cacheCreation: 0 },
+      { time: '11-30', tokens: 200, cacheRead: 10, cacheCreation: 0 },
+      { time: '12-01', tokens: 150, cacheRead: 20, cacheCreation: 5 },
+    ])
+  })
+
+  it('buckets by hour for hourly granularity', () => {
+    const data: QuotaDataItem[] = [
+      { created_at: unix('2026-12-01T10:00:00'), token_used: 7 },
+      { created_at: unix('2026-12-01T15:30:00'), token_used: 3 },
+    ]
+
+    const points = aggregateTokenTrend(
+      data,
+      'hour',
+      1,
+      unix('2026-12-01T12:00:00')
+    )
+
+    expect(points).toHaveLength(24)
+    expect(points[10]).toEqual({
+      time: '12-01 10:00',
+      tokens: 7,
+      cacheRead: 0,
+      cacheCreation: 0,
+    })
+    expect(points[15]).toEqual({
+      time: '12-01 15:00',
+      tokens: 3,
+      cacheRead: 0,
+      cacheCreation: 0,
+    })
+    expect(points[0]).toEqual({
+      time: '12-01 00:00',
+      tokens: 0,
+      cacheRead: 0,
+      cacheCreation: 0,
+    })
+  })
+
+  it('returns no points for a non-positive day count', () => {
+    expect(aggregateTokenTrend([], 'day', 0)).toEqual([])
   })
 })
 

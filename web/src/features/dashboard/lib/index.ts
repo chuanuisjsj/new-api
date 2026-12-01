@@ -40,5 +40,21 @@ export {
   flowSankeyDatumValue,
   getFlowStages,
 } from './flow'
-export { safeDivide, calculateDashboardStats } from './stats'
+export {
+  safeDivide,
+  calculateDashboardStats,
+  aggregateModelTotals,
+  aggregateGroupUsage,
+  type ModelUsageRow,
+  type GroupUsageRow,
+} from './stats'
+export {
+  aggregateDailyTrend,
+  aggregateTokenTrend,
+  buildTrendSeriesValues,
+  getQuotaUsageRatio,
+  type OverviewTrendPoint,
+  type TokenTrendPoint,
+  type TrendSeriesValue,
+} from './overview-trend'
 export { getPreviewText } from './text'

@@ -7830,6 +7830,26 @@
     "Zoom": "Zoom",
     "Plugin routes": "Routes du plugin",
     "{{count}} models selected": "{{count}} modèles sélectionnés",
-    "{{on}} of {{total}} on": "{{on}} sur {{total}} activées"
+    "{{on}} of {{total}} on": "{{on}} sur {{total}} activées",
+    "Tokens today": "Jetons aujourd'hui",
+    "Average response": "Réponse moyenne",
+    "Average time": "Temps moyen",
+    "Platform discount": "Remise de la plateforme",
+    "Granularity": "Granularité",
+    "Model distribution": "Répartition des modèles",
+    "Actual": "Réel",
+    "Token usage trend": "Tendance d'utilisation des jetons",
+    "Recent usage": "Utilisation récente",
+    "View all": "Tout voir",
+    "View usage logs": "Voir les journaux d'utilisation",
+    "Cache read": "Lecture du cache",
+    "Cache creation": "Création du cache",
+    "Cache: {{value}}": "Cache : {{value}}",
+    "{{count}} platforms": "{{count}} plateformes",
+    "Today's usage": "Consommation du jour",
+    "Use a redemption code for credits": "Utiliser un code d'échange pour des crédits",
+    "Set the maximum amount this API key can spend. 0 = unlimited.": "Définir le montant maximum que cette clé API peut dépenser. 0 = illimité.",
+    "Enable to set an expiration date for this API key": "Activer pour définir une date d'expiration pour cette clé API",
+    "Includes {{names}}": "Comprend {{names}}"
   }
 }
