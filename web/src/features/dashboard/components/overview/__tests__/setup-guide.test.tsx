@@ -33,6 +33,13 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { OverviewDashboard } from '../overview-dashboard'
 
+// The big-screen overview renders VChart charts, whose ESM build cannot be
+// loaded by vitest; stub the chart out like the performance-metrics tests.
+vi.mock('@visactor/react-vchart', () => ({ VChart: () => null }))
+vi.mock('@visactor/vchart', () => ({
+  ThemeManager: { setCurrentTheme: vi.fn() },
+}))
+
 const storageKey = 'dashboard_overview_setup_guide_expanded'
 let client: QueryClient
 let keyLookupError: Error | null
@@ -61,6 +68,16 @@ beforeEach(() => {
             success: true,
             data: {
               items: [{ id: 1, name: 'App key', key: 'masked', status: 1 }],
+            },
+          },
+        }
+      case '/api/token/?p=1&size=100':
+        return {
+          data: {
+            success: true,
+            data: {
+              items: [{ id: 1, name: 'App key', key: 'masked', status: 1 }],
+              total: 1,
             },
           },
         }

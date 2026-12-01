@@ -52,6 +52,8 @@ interface StatCardProps {
   action?: ReactNode
   iconTone?: IconBadgeTone
   compactMobile?: boolean
+  /** 'large' renders the value as a big-screen KPI number. */
+  size?: 'default' | 'large'
 }
 
 const TONE_CLASSES: Record<StatCardTone, string> = {
@@ -236,6 +238,14 @@ export function StatCard(props: StatCardProps) {
   const tone = props.tone ?? 'accent-3'
   const iconTone = props.iconTone ?? ICON_TONE_BY_STAT_TONE[tone]
   const sparklineVariant = props.sparklineVariant ?? 'bars'
+  const size = props.size ?? 'default'
+  const isLarge = size === 'large'
+  const descriptionClass = isLarge
+    ? 'text-muted-foreground/60 line-clamp-1 text-xs leading-relaxed sm:text-sm'
+    : cn(
+        'text-muted-foreground/60 line-clamp-1 text-[11px] leading-relaxed sm:text-xs',
+        props.compactMobile && 'hidden sm:block'
+      )
   let valueContent: ReactNode
   if (props.loading) {
     valueContent = (
@@ -245,7 +255,12 @@ export function StatCard(props: StatCardProps) {
           props.compactMobile ? 'gap-1' : 'gap-1.5'
         )}
       >
-        <Skeleton className='h-5 w-16 sm:h-7 sm:w-24' />
+        <Skeleton
+          className={cn(
+            'h-5 w-16 sm:h-7 sm:w-24',
+            isLarge && 'h-8 w-24 sm:h-10 sm:w-32'
+          )}
+        />
         <Skeleton
           className={cn(
             'h-3 w-24 sm:h-3.5 sm:w-32',
@@ -257,33 +272,31 @@ export function StatCard(props: StatCardProps) {
   } else if (props.error) {
     valueContent = (
       <div className='flex flex-col gap-1'>
-        <div className='text-muted-foreground mt-0.5 font-mono text-base font-bold tracking-tight break-all tabular-nums sm:text-2xl'>
-          --
-        </div>
-        <p
+        <div
           className={cn(
-            'text-muted-foreground/60 line-clamp-1 text-[11px] sm:text-xs',
-            props.compactMobile && 'hidden sm:block'
+            'text-muted-foreground mt-0.5 font-mono font-bold tracking-tight break-all tabular-nums',
+            isLarge ? 'text-3xl sm:text-4xl' : 'text-base sm:text-2xl'
           )}
         >
-          {props.description}
-        </p>
+          --
+        </div>
+        <p className={descriptionClass}>{props.description}</p>
       </div>
     )
   } else {
     valueContent = (
       <div className='flex flex-col gap-1'>
-        <div className='text-foreground font-mono text-lg font-bold tracking-tight break-all tabular-nums sm:text-[1.75rem] sm:leading-8'>
-          {props.value}
-        </div>
-        <p
+        <div
           className={cn(
-            'text-muted-foreground/60 line-clamp-1 text-[11px] leading-relaxed sm:text-xs',
-            props.compactMobile && 'hidden sm:block'
+            'text-foreground font-mono font-bold tracking-tight break-all tabular-nums',
+            isLarge
+              ? 'text-3xl sm:text-4xl'
+              : 'text-lg sm:text-[1.75rem] sm:leading-8'
           )}
         >
-          {props.description}
-        </p>
+          {props.value}
+        </div>
+        <p className={descriptionClass}>{props.description}</p>
       </div>
     )
   }
