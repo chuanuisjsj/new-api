@@ -58,6 +58,7 @@ function renderSelector(props: {
   models?: string[]
   value?: string[]
   onChange?: (next: string[]) => void
+  onActiveCardChange?: (models: readonly string[]) => void
 }) {
   const onChange = props.onChange ?? vi.fn()
   return render(
@@ -66,6 +67,7 @@ function renderSelector(props: {
         models={props.models ?? MODELS}
         value={props.value ?? []}
         onChange={onChange}
+        onActiveCardChange={props.onActiveCardChange}
       />
     </I18nextProvider>
   )
@@ -164,5 +166,20 @@ describe('VendorModelSelector', () => {
     expect(
       screen.queryByRole('button', { name: /OpenAI/ })
     ).not.toBeInTheDocument()
+  })
+
+  test('reports the displayed vendor card models when the card changes', () => {
+    const onActiveCardChange = vi.fn()
+    renderSelector({ onActiveCardChange })
+
+    expect(onActiveCardChange).toHaveBeenLastCalledWith([
+      'gpt-4o',
+      'gpt-4o-mini',
+    ])
+    fireEvent.click(screen.getByRole('button', { name: /Domestic models/ }))
+    expect(onActiveCardChange).toHaveBeenLastCalledWith([
+      'deepseek-chat',
+      'kimi-k2',
+    ])
   })
 })

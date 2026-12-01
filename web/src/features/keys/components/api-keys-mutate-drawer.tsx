@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, KeyRound, Settings2, WalletCards } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useForm, type SubmitErrorHandler } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -176,8 +176,9 @@ export function ApiKeysMutateDrawer({
   const backendHasAuto = groups.some((g) => g.value === 'auto')
 
   // Enabled models per group, used to filter the group picker by the
-  // models selected above. A failed or pending lookup keeps every group
-  // visible instead of hiding options the user could still pick.
+  // models selected above. Only groups the lookup proves can serve the
+  // models are listed: a pending, failed, or empty lookup hides the
+  // group instead of keeping it as a fallback.
   const { data: groupModelsData } = useQuery({
     queryKey: [
       'user-group-models',
@@ -292,9 +293,18 @@ export function ApiKeysMutateDrawer({
   const isFormInitialized = initializedTarget === formTarget
   const selectedGroup = form.watch('group')
   const selectedModels = form.watch('model_limits') ?? []
+  // The group list follows the models the user is looking at: the models
+  // they checked plus the models of the vendor card on display. A card
+  // on display counts as selected even with nothing checked yet.
+  const [activeCardModels, setActiveCardModels] = useState<string[]>([])
+  const handleActiveCardChange = useCallback((models: readonly string[]) => {
+    setActiveCardModels([...models])
+  }, [])
   // form.watch returns a new array identity on every render, so the
   // filter memo keys on the joined names instead of the array itself.
-  const selectedModelsKey = selectedModels.join(',')
+  const selectedModelsKey = [
+    ...new Set([...selectedModels, ...activeCardModels]),
+  ].join(',')
   const filteredGroups = useMemo(
     () =>
       filterGroupsByModels(
@@ -306,9 +316,12 @@ export function ApiKeysMutateDrawer({
   )
 
   // Correct group after groups load: if the form value is not in the
-  // groups the selected models allow, fall back
+  // groups the selected models allow, fall back. Wait until the
+  // per-group model lookup finishes: before that, no group is proven
+  // and correcting would wipe the selection on every drawer open.
   useEffect(() => {
     if (groups.length === 0) return
+    if (!groupModelsData) return
     const currentGroup = selectedGroup
     if (currentGroup && !filteredGroups.some((g) => g.value === currentGroup)) {
       const fallback =
@@ -322,7 +335,7 @@ export function ApiKeysMutateDrawer({
         form.setValue('cross_group_retry', false)
       }
     }
-  }, [groups, filteredGroups, form, selectedGroup])
+  }, [groups, filteredGroups, form, selectedGroup, groupModelsData])
 
   const onSubmit = async (data: ApiKeyFormValues) => {
     setIsSubmitting(true)
@@ -463,6 +476,7 @@ export function ApiKeysMutateDrawer({
                         models={models}
                         value={field.value}
                         onChange={field.onChange}
+                        onActiveCardChange={handleActiveCardChange}
                       />
                     </FormControl>
                     <FormDescription>

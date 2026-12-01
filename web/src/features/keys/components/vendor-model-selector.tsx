@@ -31,7 +31,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -53,6 +53,8 @@ interface VendorModelSelectorProps {
   /** Currently limited models. Empty means "allow all". */
   value: string[]
   onChange: (next: string[]) => void
+  /** Reports the models of the vendor card on display, so the group picker can follow them. */
+  onActiveCardChange?: (models: readonly string[]) => void
 }
 
 const VENDOR_CARD_META: Record<
@@ -149,6 +151,20 @@ export function VendorModelSelector(props: VendorModelSelectorProps) {
   const activeCard =
     groups.find((group) => group.id === expandedCard) ?? groups[0] ?? null
   const activeCardId = activeCard?.id ?? null
+
+  // Report the displayed card's models upstream. Guard on the joined
+  // names: the card object is rebuilt whenever the models array gets a
+  // new identity, and reporting on every rebuild would re-render the
+  // parent in a loop.
+  const onActiveCardChange = props.onActiveCardChange
+  const lastReportedModels = useRef<string | null>(null)
+  useEffect(() => {
+    const models = activeCard?.models ?? []
+    const key = models.join(',')
+    if (lastReportedModels.current === key) return
+    lastReportedModels.current = key
+    onActiveCardChange?.(models)
+  }, [activeCard, onActiveCardChange])
   // The reference station lists a domestic card's sub-vendors under the
   // grid ("Includes DeepSeek, Kimi, GLM, MiniMax").
   const activeSubVendorNames = useMemo(() => {

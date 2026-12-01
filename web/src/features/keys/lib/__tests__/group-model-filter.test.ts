@@ -33,8 +33,19 @@ const groupModels = new Map<string, readonly string[]>([
 ])
 
 describe('filterGroupsByModels', () => {
-  test('returns every group when no model is selected', () => {
-    expect(filterGroupsByModels(groups, groupModels, [])).toEqual(groups)
+  test('returns only groups with at least one proven model when no model is selected', () => {
+    const withEmpty = new Map(groupModels)
+    withEmpty.set('default', [])
+    expect(
+      filterGroupsByModels(
+        [...groups, { value: 'empty', label: 'empty' }],
+        new Map([...withEmpty, ['empty', []]]),
+        []
+      )
+    ).toEqual([
+      { value: 'auto', label: 'auto' },
+      { value: 'vip', label: 'vip' },
+    ])
   })
 
   test('returns every group when every selected model is available in all of them', () => {
@@ -62,18 +73,27 @@ describe('filterGroupsByModels', () => {
     ).toEqual([])
   })
 
-  test('keeps a group whose models are unknown instead of hiding it', () => {
+  test('drops a group whose models are unknown instead of keeping it', () => {
     const partialModels = new Map<string, readonly string[]>([
       ['auto', ['deepseek-chat', 'gpt-4o', 'kimi-k2']],
       ['default', ['deepseek-chat']],
     ])
     expect(filterGroupsByModels(groups, partialModels, ['gpt-4o'])).toEqual([
       { value: 'auto', label: 'auto' },
+    ])
+  })
+
+  test('drops a group with no proven models even when nothing is selected', () => {
+    const withEmpty = new Map(groupModels)
+    withEmpty.set('default', [])
+    expect(filterGroupsByModels(groups, withEmpty, [])).toEqual([
+      { value: 'auto', label: 'auto' },
       { value: 'vip', label: 'vip' },
     ])
   })
 
-  test('returns every group when the model lookup has not loaded yet', () => {
-    expect(filterGroupsByModels(groups, undefined, ['gpt-4o'])).toEqual(groups)
+  test('returns no group when the model lookup has not loaded yet', () => {
+    expect(filterGroupsByModels(groups, undefined, ['gpt-4o'])).toEqual([])
+    expect(filterGroupsByModels(groups, undefined, [])).toEqual([])
   })
 })

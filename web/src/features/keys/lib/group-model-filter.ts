@@ -18,21 +18,23 @@ For commercial licensing, please contact support@quantumnous.com
 */
 
 /**
- * Keeps only the groups that can serve every selected model, so a key
+ * Keeps only the groups proven to serve every selected model, so a key
  * limited to those models is never created under a group that cannot
- * serve them. A group whose models are unknown (lookup pending or
- * failed) is kept: a missing mapping must not hide options the user
- * could still pick.
+ * serve them. Proof is the per-group model lookup, which only lists
+ * models of enabled channels: a group with no proven models — lookup
+ * pending, failed, or genuinely empty — is hidden, never kept as a
+ * fallback. With no model selected, only groups with at least one
+ * proven model stay; a group with no models at all cannot serve any key.
  */
 export function filterGroupsByModels<T extends { value: string }>(
   groups: readonly T[],
   groupModels: ReadonlyMap<string, readonly string[]> | undefined,
   selectedModels: readonly string[]
 ): T[] {
-  if (selectedModels.length === 0) return [...groups]
+  if (!groupModels) return []
   return groups.filter((group) => {
-    const models = groupModels?.get(group.value)
-    if (!models) return true
+    const models = groupModels.get(group.value)
+    if (!models || models.length === 0) return false
     return selectedModels.every((model) => models.includes(model))
   })
 }

@@ -50,12 +50,16 @@ const originalPost = apiClient.post
 let renderedDrawer: RenderedDrawer | null = null
 
 function installApiFixtures(createdPayloads: Array<Record<string, unknown>>) {
-  apiClient.get = async (url) => {
+  apiClient.get = async (url, config) => {
+    const groupParam = (config as { params?: { group?: string } } | undefined)
+      ?.params?.group
     switch (url) {
       case '/api/status':
         return { data: { data: { default_use_auto_group: true } } }
       case '/api/user/models':
-        return { data: { success: true, data: [] } }
+        // The per-group lookup proves each group serves at least one
+        // model, so the group list stays available for these tests.
+        return { data: { success: true, data: groupParam ? ['any-model'] : [] } }
       case '/api/user/self/groups':
         return {
           data: {
@@ -145,7 +149,7 @@ const FILTER_MODELS = ['deepseek-chat', 'gpt-4o', 'kimi-k2']
 const FILTER_GROUP_MODELS: Record<string, string[]> = {
   auto: ['deepseek-chat', 'gpt-4o', 'kimi-k2'],
   default: ['deepseek-chat'],
-  vip: ['deepseek-chat', 'gpt-4o', 'kimi-k2'],
+  vip: ['deepseek-chat', 'gpt-4o'],
 }
 const FILTER_GROUPS = {
   auto: { desc: 'Automatic routing', ratio: 'auto' },
@@ -314,7 +318,11 @@ describe('API keys mutate drawer Auto group integration', () => {
     await renderCreateDrawer()
 
     const groupTrigger = getControlByLabel('Group')
-    expect(groupTrigger.textContent?.includes('auto')).toBe(true)
+    // The group trigger only shows the current group once the per-group
+    // model lookup finishes and the group is proven available.
+    await waitFor(() => {
+      expect(groupTrigger.textContent?.includes('auto')).toBe(true)
+    })
     expect(
       document.body.textContent?.includes(
         'Using the complete global Auto order (2 groups)'
@@ -596,10 +604,12 @@ describe('API keys mutate drawer group filtering by selected models', () => {
     })
   })
 
-  test('keeps every group when the selected model is available in all of them', async () => {
+  test('counts the displayed vendor card models as selected when filtering groups', async () => {
     installFilterApiFixtures()
     await renderFilterDrawer()
 
+    // The domestic card is on display with nothing checked yet: its
+    // deepseek-chat and kimi-k2 both count, so only auto serves both.
     fireEvent.click(screen.getByRole('button', { name: /Domestic models/ }))
     fireEvent.click(screen.getByRole('button', { name: 'deepseek-chat' }))
 
@@ -607,7 +617,30 @@ describe('API keys mutate drawer group filtering by selected models', () => {
     fireEvent.click(groupTrigger)
     await waitFor(() => {
       const descriptions = getGroupOptionDescriptions()
-      expect(descriptions.length).toBe(3)
+      expect(descriptions.length).toBe(1)
+      expect(
+        descriptions.some((text) => text.includes('Automatic routing'))
+      ).toBe(true)
+      expect(
+        descriptions.some((text) => text.includes('Priority access'))
+      ).toBe(false)
+      expect(
+        descriptions.some((text) => text.includes('Standard access'))
+      ).toBe(false)
+    })
+  })
+
+  test('hides groups with no proven models when a vendor card is shown and no model is checked', async () => {
+    installFilterApiFixtures()
+    await renderFilterDrawer()
+
+    // Nothing is checked; the OpenAI card is on display, so only groups
+    // proven to serve its gpt-4o may be listed.
+    const groupTrigger = getControlByLabel('Group')
+    fireEvent.click(groupTrigger)
+    await waitFor(() => {
+      const descriptions = getGroupOptionDescriptions()
+      expect(descriptions.length).toBe(2)
       expect(
         descriptions.some((text) => text.includes('Priority access'))
       ).toBe(true)
@@ -616,22 +649,37 @@ describe('API keys mutate drawer group filtering by selected models', () => {
       ).toBe(true)
       expect(
         descriptions.some((text) => text.includes('Standard access'))
-      ).toBe(true)
+      ).toBe(false)
     })
   })
 
-  test('moves the selected group to a qualifying group when the model selection excludes it', async () => {
+  test('moves the selected group to a qualifying group when the displayed card models exclude it', async () => {
     installFilterApiFixtures()
     await renderFilterDrawer()
 
+    // While the OpenAI card is on display, vip serves its gpt-4o and
+    // can be picked. Switching to the domestic card adds kimi-k2, which
+    // vip does not serve, so the group must be corrected to auto.
     const groupTrigger = getControlByLabel('Group')
-    selectComboboxOption(groupTrigger, 'Standard access')
-    expect(groupTrigger.textContent?.includes('Standard access')).toBe(true)
-
-    fireEvent.click(screen.getByRole('button', { name: 'gpt-4o' }))
+    fireEvent.click(groupTrigger)
     await waitFor(() => {
-      expect(groupTrigger.textContent?.includes('Automatic routing')).toBe(true)
+      expect(getGroupOptionDescriptions().length).toBeGreaterThan(0)
     })
-    expect(groupTrigger.textContent?.includes('Standard access')).toBe(false)
+    const vipOption = [
+      ...document.querySelectorAll<HTMLElement>('[data-slot="command-item"]'),
+    ].find((candidate) => candidate.textContent?.includes('Priority access'))
+    if (!vipOption) {
+      throw new Error('Expected option containing "Priority access"')
+    }
+    fireEvent.click(vipOption)
+    expect(groupTrigger.textContent?.includes('Priority access')).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: /Domestic models/ }))
+    await waitFor(() => {
+      expect(groupTrigger.textContent?.includes('Automatic routing')).toBe(
+        true
+      )
+    })
+    expect(groupTrigger.textContent?.includes('Priority access')).toBe(false)
   })
 })
