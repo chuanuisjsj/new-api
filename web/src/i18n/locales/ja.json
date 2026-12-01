@@ -4297,6 +4297,7 @@
     "No model mappings configured. Click \"Add Mapping\" to get started.": "モデルマッピングは設定されていません。「マッピングを追加」をクリックして開始してください。",
     "No model price changes to save": "保存するモデル価格の変更はありません",
     "No models available": "利用可能なモデルがありません",
+    "No models in this group": "このグループにモデルがありません",
     "No models available in this category": "このカテゴリにはモデルがありません",
     "No models available. Create your first model to get started.": "利用可能なモデルがありません。最初のモデルを作成して開始してください。",
     "No models can be synced with the current filters. Adjust the search or sync scope.": "現在の条件では同期可能なモデルがありません。検索条件または同期範囲を変更してください。",

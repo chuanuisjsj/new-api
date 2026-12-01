@@ -51,6 +51,8 @@ await i18n.use(initReactI18next).init({
         'Search...': 'Search...',
         'No group found.': 'No group found.',
         'Select a group': 'Select a group',
+        'No models in this group': 'No models in this group',
+        '+{{count}} more': '+{{count}} more',
       },
     },
   },
@@ -66,6 +68,55 @@ const options = [
   { value: 'default', label: 'default', desc: 'User group', ratio: 1 },
   { value: 'vip', label: 'vip', desc: 'Priority group', ratio: 3 },
 ]
+
+const vendorOptions = [
+  {
+    value: 'auto',
+    label: 'auto',
+    desc: 'Global automatic routing',
+    ratio: '自动',
+  },
+  {
+    value: 'default',
+    label: 'default',
+    desc: 'User group',
+    ratio: 1,
+    vendors: [
+      {
+        name: 'Gemini',
+        models: [
+          'gemini-2.5-flash',
+          'gemini-2.5-flash-lite',
+          'gemini-2.0-flash',
+        ],
+      },
+      { name: 'DeepSeek', models: ['deepseek-chat'] },
+    ],
+  },
+  {
+    value: 'vip',
+    label: 'vip',
+    desc: 'Priority group',
+    ratio: 3,
+    vendors: [],
+  },
+  { value: 'plain', label: 'plain', desc: 'Plain group', ratio: 1 },
+]
+
+function VendorHarness(props: { initialValue: string }) {
+  const [value, setValue] = useState(props.initialValue)
+
+  return (
+    <I18nextProvider i18n={i18n}>
+      <ApiKeyGroupCombobox
+        options={vendorOptions}
+        value={value}
+        onValueChange={setValue}
+      />
+      <output data-testid='selected-group'>{value}</output>
+    </I18nextProvider>
+  )
+}
 
 function Harness(props: { initialValue: string }) {
   const [value, setValue] = useState(props.initialValue)
@@ -220,5 +271,79 @@ describe('API key group combobox Auto effect', () => {
     expect(autoOption.querySelector('[data-auto-group-flow-border]')).toBe(null)
     expect(within(autoOption).getByText('Auto')).toBeInTheDocument()
     setReducedMotion(false)
+  })
+})
+
+describe('API key group combobox vendor summaries and grid layout', () => {
+  test('lays group options out as a grid of cards with the Auto card full width', () => {
+    setReducedMotion(false)
+    render(<VendorHarness initialValue='default' />)
+    fireEvent.click(getTrigger())
+
+    const group = document.querySelector('[data-slot="command-group"]')
+    expect(group).toHaveClass(
+      '[&_[cmdk-group-items]]:grid',
+      '[&_[cmdk-group-items]]:grid-cols-2',
+      'md:[&_[cmdk-group-items]]:grid-cols-3'
+    )
+
+    const autoOption = getCommandItem('Global automatic routing')
+    expect(autoOption).toHaveClass('col-span-full')
+
+    const defaultOption = getCommandItem('User group')
+    expect(defaultOption).not.toHaveClass('col-span-full')
+  })
+
+  test('shows each group vendors and models, truncating long model lists', () => {
+    setReducedMotion(false)
+    render(<VendorHarness initialValue='default' />)
+    fireEvent.click(getTrigger())
+
+    const defaultOption = getCommandItem('User group')
+    expect(within(defaultOption).getByText('Gemini')).toBeInTheDocument()
+    expect(
+      defaultOption.textContent
+    ).toContain('gemini-2.5-flash, gemini-2.5-flash-lite')
+    expect(defaultOption.textContent).toContain('+1 more')
+    expect(within(defaultOption).getByText('DeepSeek')).toBeInTheDocument()
+    expect(defaultOption.textContent).toContain('deepseek-chat')
+  })
+
+  test('shows an empty state for groups without models and nothing for unknown groups', () => {
+    setReducedMotion(false)
+    render(<VendorHarness initialValue='default' />)
+    fireEvent.click(getTrigger())
+
+    const vipOption = getCommandItem('Priority group')
+    expect(
+      within(vipOption).getByText('No models in this group')
+    ).toBeInTheDocument()
+
+    const plainOption = getCommandItem('Plain group')
+    expect(plainOption.textContent).not.toContain('No models in this group')
+  })
+
+  test('search matches vendor and model names and clicking a card selects it', () => {
+    setReducedMotion(false)
+    const { container } = render(<VendorHarness initialValue='default' />)
+
+    const trigger = getTrigger()
+    fireEvent.click(trigger)
+
+    fireEvent.input(screen.getByPlaceholderText('Search...'), {
+      target: { value: 'flash-lite' },
+    })
+
+    const visibleOptions = [
+      ...document.querySelectorAll<HTMLElement>('[data-slot="command-item"]'),
+    ]
+    expect(visibleOptions).toHaveLength(1)
+    expect(visibleOptions[0]?.textContent).toContain('User group')
+
+    fireEvent.click(visibleOptions[0] as HTMLElement)
+    expect(within(container).getByTestId('selected-group')).toHaveTextContent(
+      'default'
+    )
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 })

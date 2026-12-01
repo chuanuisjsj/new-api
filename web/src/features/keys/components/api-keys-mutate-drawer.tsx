@@ -67,16 +67,20 @@ import {
 } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { getModels, getVendors } from '@/features/models/api'
+import { modelsQueryKeys, vendorsQueryKeys } from '@/features/models/lib'
 import { RelatedPolicyLink } from '@/features/system-settings/request-policies/related-policy-link'
 import { useStatus } from '@/hooks/use-status'
 import { getUserModels, getUserGroups } from '@/lib/api'
 import { getCurrencyDisplay, getCurrencyLabel } from '@/lib/currency'
 import { handleServerError } from '@/lib/handle-server-error'
+import { ROLE } from '@/lib/roles'
 import {
   requireServerSuccess,
   translateServerText,
 } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
 
 import {
   createApiKey,
@@ -92,6 +96,10 @@ import {
   transformFormDataToPayload,
   transformApiKeyToFormDefaults,
 } from '../lib'
+import {
+  summarizeGroupVendors,
+  type GroupVendorSummary,
+} from '../lib/group-vendors'
 import type { ApiKey } from '../types'
 import {
   ApiKeyGroupCombobox,
@@ -123,6 +131,8 @@ export function ApiKeysMutateDrawer({
     null
   )
   const defaultUseAutoGroup = status?.default_use_auto_group === true
+  const user = useAuthStore((state) => state.auth.user)
+  const isAdmin = Boolean(user?.role && user.role >= ROLE.ADMIN)
 
   // Fetch models
   const { data: modelsData } = useQuery({
@@ -167,6 +177,48 @@ export function ApiKeysMutateDrawer({
     staleTime: 0,
   })
 
+  // Admin-only: models with enable_groups (from live channels) and the
+  // vendor list, so each group option can show its vendors and models.
+  // Regular users keep the plain group list.
+  const { data: groupModelsData, isFetched: groupModelsFetched } = useQuery({
+    queryKey: modelsQueryKeys.list({
+      include_channel_models: true,
+      p: 1,
+      page_size: 1000,
+    }),
+    queryFn: async () =>
+      requireServerSuccess(
+        await getModels({
+          include_channel_models: true,
+          p: 1,
+          page_size: 1000,
+        })
+      ),
+    enabled: open && isAdmin,
+    staleTime: 0,
+  })
+  const { data: groupVendorsData, isFetched: groupVendorsFetched } = useQuery({
+    queryKey: vendorsQueryKeys.list({ page_size: 1000 }),
+    queryFn: async () =>
+      requireServerSuccess(await getVendors({ page_size: 1000 })),
+    enabled: open && isAdmin,
+    staleTime: 0,
+  })
+  const groupVendorsReady = groupModelsFetched && groupVendorsFetched
+  const groupVendors = useMemo<Map<string, GroupVendorSummary[]>>(() => {
+    if (!groupVendorsReady) return new Map()
+    const vendorNames = new Map(
+      (groupVendorsData?.data?.items ?? []).map((vendor) => [
+        vendor.id,
+        vendor.name,
+      ])
+    )
+    return summarizeGroupVendors(
+      groupModelsData?.data?.items ?? [],
+      vendorNames
+    )
+  }, [groupVendorsReady, groupModelsData, groupVendorsData])
+
   const models = modelsData?.data || []
   const groups = useMemo<ApiKeyGroupOption[]>(
     () =>
@@ -175,8 +227,12 @@ export function ApiKeysMutateDrawer({
         label: key,
         desc: info.desc ? translateServerText(t, info.desc) : key,
         ratio: info.ratio,
+        vendors:
+          key === 'auto' || !groupVendorsReady
+            ? undefined
+            : (groupVendors.get(key) ?? []),
       })),
-    [groupsData, t]
+    [groupsData, t, groupVendorsReady, groupVendors]
   )
   const backendHasAuto = groups.some((g) => g.value === 'auto')
   const availableAutoGroupNames = useMemo(

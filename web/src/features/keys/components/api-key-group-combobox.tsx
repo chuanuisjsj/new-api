@@ -42,12 +42,19 @@ import {
   AutoGroupFlowBorder,
   GroupRatioBadge,
 } from './auto-group-visuals'
+import type { GroupVendorSummary } from '../lib/group-vendors'
 
 export type ApiKeyGroupOption = {
   value: string
   label: string
   desc?: string
   ratio?: number | string
+  /**
+   * Vendors and models this group contains, derived from live channels.
+   * `undefined` means unknown (not loaded, or not applicable such as the
+   * `auto` option); an empty array means the group has no models.
+   */
+  vendors?: GroupVendorSummary[]
 }
 
 type ApiKeyGroupComboboxProps = {
@@ -78,11 +85,17 @@ export function ApiKeyGroupCombobox({
 
     return options.filter((option) => {
       const ratioText = String(option.ratio ?? '').toLowerCase()
+      const vendorText =
+        option.vendors
+          ?.flatMap((vendor) => [vendor.name, ...vendor.models])
+          .join(' ')
+          .toLowerCase() ?? ''
       return (
         option.value.toLowerCase().includes(search) ||
         option.label.toLowerCase().includes(search) ||
         option.desc?.toLowerCase().includes(search) ||
-        ratioText.includes(search)
+        ratioText.includes(search) ||
+        vendorText.includes(search)
       )
     })
   }, [options, searchValue])
@@ -156,9 +169,10 @@ export function ApiKeyGroupCombobox({
           />
           <CommandList className='max-h-[360px]'>
             <CommandEmpty>{t('No group found.')}</CommandEmpty>
-            <CommandGroup>
+            <CommandGroup className='p-2 [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 [&_[cmdk-group-items]]:gap-2 md:[&_[cmdk-group-items]]:grid-cols-3'>
               {filteredOptions.map((option) => {
                 const isAutoOption = option.value === 'auto'
+                const isSelected = value === option.value
 
                 return (
                   <CommandItem
@@ -167,11 +181,14 @@ export function ApiKeyGroupCombobox({
                     data-auto-group-effect={isAutoOption ? 'option' : undefined}
                     onSelect={() => handleSelect(option.value)}
                     className={cn(
-                      'data-[selected=true]:bg-muted items-start gap-3 rounded-lg px-3 py-3 transition-colors',
+                      'relative flex cursor-pointer flex-col items-stretch gap-0 rounded-xl border p-3 text-left transition-colors [&>svg]:hidden',
+                      isSelected
+                        ? 'border-primary/60 bg-primary/5 ring-1 ring-primary/40'
+                        : 'hover:border-primary/40',
                       isAutoOption &&
                         cn(
                           AUTO_GROUP_FRAME_CLASS_NAME,
-                          'border-primary/35 data-[selected=true]:border-primary/55'
+                          'col-span-full border-primary/35 data-[selected=true]:border-primary/55'
                         )
                     )}
                   >
@@ -180,28 +197,62 @@ export function ApiKeyGroupCombobox({
                         shouldReduceMotion={shouldReduceMotion}
                       />
                     )}
-                    <Check
-                      aria-hidden='true'
-                      className={cn(
-                        'mt-0.5 size-4',
-                        value === option.value ? 'opacity-100' : 'opacity-0'
-                      )}
-                    />
-                    <span className='min-w-0 flex-1'>
-                      <span className='block truncate font-medium'>
-                        {option.label}
+                    <span className='flex min-w-0 flex-1 flex-col gap-1.5'>
+                      <span className='flex items-start justify-between gap-2'>
+                        <span className='flex min-w-0 items-center gap-1.5'>
+                          <Check
+                            aria-hidden='true'
+                            className={cn(
+                              'size-4 shrink-0',
+                              isSelected ? 'opacity-100' : 'opacity-0'
+                            )}
+                          />
+                          <span className='truncate text-sm font-semibold'>
+                            {option.label}
+                          </span>
+                        </span>
+                        <GroupRatioBadge
+                          ratio={option.ratio}
+                          isAuto={isAutoOption}
+                          shouldReduceMotion={shouldReduceMotion}
+                        />
                       </span>
-                      {option.desc && (
-                        <span className='text-muted-foreground block truncate text-xs'>
+                      {option.desc && option.desc !== option.label && (
+                        <span className='text-muted-foreground line-clamp-1 text-xs'>
                           {option.desc}
                         </span>
                       )}
+                      {option.vendors !== undefined &&
+                        (option.vendors.length === 0 ? (
+                          <span className='text-muted-foreground text-xs'>
+                            {t('No models in this group')}
+                          </span>
+                        ) : (
+                          <span className='flex flex-col gap-1.5'>
+                            {option.vendors.map((vendor) => (
+                              <span
+                                key={vendor.name}
+                                className='flex flex-col gap-0.5'
+                              >
+                                <span className='text-xs font-medium'>
+                                  {vendor.name}
+                                </span>
+                                <span className='font-mono text-[11px] leading-relaxed break-words text-muted-foreground'>
+                                  {vendor.models.slice(0, 2).join(', ')}
+                                  {vendor.models.length > 2 && (
+                                    <>
+                                      {' '}
+                                      {t('+{{count}} more', {
+                                        count: vendor.models.length - 2,
+                                      })}
+                                    </>
+                                  )}
+                                </span>
+                              </span>
+                            ))}
+                          </span>
+                        ))}
                     </span>
-                    <GroupRatioBadge
-                      ratio={option.ratio}
-                      isAuto={isAutoOption}
-                      shouldReduceMotion={shouldReduceMotion}
-                    />
                   </CommandItem>
                 )
               })}
